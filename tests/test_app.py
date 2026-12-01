@@ -29,10 +29,14 @@ def test_web_create_reopen_preview(tmp_path, monkeypatch):
     monkeypatch.setattr(tools.design, "ROOT", tmp_path)
     (tmp_path / "examples").mkdir()
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=15).run()
-    at.text_input[-1].input("输送机")
+    next(field for field in at.text_input if field.label == "任务名称").input('输送机 <FX2N> & "急停"')
     at.text_area[0].input("正反转")
     next(b for b in at.button if b.label == "保存任务").click().run()
     assert not at.exception
+    assert any(
+        '<div class="chat-topbar-title">输送机 &lt;FX2N&gt; &amp; &quot;急停&quot;</div>' in item.value
+        for item in at.markdown
+    )
     task = next((tmp_path / "tasks").iterdir())
     assert "正反转" in (task / "task.md").read_text(encoding="utf8")
     # 用独立临时夹具生成已知成果，验证离线预览；不写入项目实例目录。

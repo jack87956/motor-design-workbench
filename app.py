@@ -21,6 +21,7 @@ from tools.pack_drafting import freeze_property_pack
 from tools.version import sha
 import copy
 import csv
+import html
 import io
 import os
 import json
@@ -1340,7 +1341,7 @@ with hdr_left:
     badge = "我的项目" if is_personal else "内置只读示例"
     ver_info = f" · 当前版本 v{active_v_num}/{total_vers}（{short_ver_time(active_ver_name)}）" if active_ver_name else " · 尚未生成版本"
     st.markdown(
-        f'<div class="chat-topbar"><div class="chat-topbar-title">{proj_title}</div>'
+        f'<div class="chat-topbar"><div class="chat-topbar-title">{html.escape(proj_title)}</div>'
         f'<div class="chat-topbar-sub">{badge}{ver_info}</div></div>',
         unsafe_allow_html=True,
     )
