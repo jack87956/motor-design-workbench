@@ -9,7 +9,7 @@
 
 | 交付物 | 入口 |
 |---|---|
-| 智能体 | [在线演示入口（Streamlit）](https://motor-design-workbench-huu3qfspwuhegfr2dtedft.streamlit.app/)（免登录免 Key 体验）；本机运行双击“启动工作台.cmd” |
+| 智能体 | [在线演示入口（Streamlit）](https://motor-design-workbench-huu3qfspwuhegfr2dtedft.streamlit.app/)（在线生成需自填 DeepSeek API Key，内置示例与数字孪生可直接浏览）；本机运行双击“启动工作台.cmd” |
 | 工具清单 | [TOOLS.md](TOOLS.md) |
 | 智能体规则 | [agent_rules.md](agent_rules.md) |
 | 主循环 | [agent/loop.py](agent/loop.py) |
