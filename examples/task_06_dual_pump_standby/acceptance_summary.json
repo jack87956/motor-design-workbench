@@ -1,0 +1,19 @@
+{
+  "timestamp": "2026-11-30T14:24:27.339600+08:00",
+  "status": "complete",
+  "model": "deepseek-flash",
+  "scenario": "dual_pump_standby",
+  "phase1_version": "20261130-134601-425296-c925736c",
+  "phase1_draft_pack_id": "pack_dual_pump_standby_v1",
+  "phase1_draft_frozen": false,
+  "phase2_frozen_sha256": "46943650fbc444ae8acc072f79ab81eaf77f8f98abf10709e5aec20823279905",
+  "phase2_review_method": "scripted_fixture",
+  "phase3_version": "20261130-142347-807613-18771484",
+  "phase3_rounds_used": 5,
+  "phase3_reachable_nodes": 28,
+  "phase3_fx2n_equivalent": true,
+  "phase3_fx2n_states": 16,
+  "phase3_fx2n_transitions": 576,
+  "phase3_fx2n_instructions": 117,
+  "audit_errors": []
+}

@@ -1,0 +1,58 @@
+{
+  "equivalent": true,
+  "truncated": false,
+  "checked_states": 22,
+  "checked_hardware_states": 22,
+  "checked_transitions": 1248,
+  "instruction_count": 146,
+  "io_map": {
+    "inputs": {
+      "POWER": "X0",
+      "SB0": "X1",
+      "FR": "X2",
+      "SB1": "X3",
+      "SB2": "X4",
+      "KS": "X5"
+    },
+    "outputs": {
+      "KM1": "Y0",
+      "KM2": "Y1"
+    },
+    "states": {
+      "IDLE": "M0",
+      "RUN": "M1",
+      "BRAKE_DEAD": "M2",
+      "BRAKE": "M3"
+    },
+    "timers": {
+      "T_DEAD": {
+        "device": "T0",
+        "preset_ms": 300.0,
+        "k": 3,
+        "active_bit": "M220"
+      },
+      "T_BRAKE_MAX": {
+        "device": "T1",
+        "preset_ms": 3000.0,
+        "k": 30,
+        "active_bit": "M221"
+      }
+    },
+    "counters": {},
+    "prev_inputs": {
+      "POWER": "M100",
+      "SB0": "M101",
+      "FR": "M102",
+      "SB1": "M103",
+      "SB2": "M104",
+      "KS": "M105"
+    },
+    "init_flag": "M200",
+    "fired_flag": "M201",
+    "trig_base": 300,
+    "next_base": 400,
+    "any_true_base": 500,
+    "any_false_base": 600
+  },
+  "mismatches": []
+}

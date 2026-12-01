@@ -1,0 +1,309 @@
+{
+  "passed": true,
+  "status": "pass",
+  "reason_codes": [],
+  "schema_errors": [],
+  "interface_errors": [],
+  "property_results": [
+    {
+      "id": "PROP-DP-MUTEX-01",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "PROP-DP-HEALTH-OFF-01",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "PROP-DP-DUAL-OL-OFF-01",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "PROP-DP-NO-AUTORESTART-01",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 56 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "PROP-DP-START-KM1-01",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 2 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "PROP-DP-REACH-KM1-01",
+      "kind": "reachability",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在合法输入约束下经 2 步可达",
+      "witness": [
+        {
+          "step": 0,
+          "from_state": "IDLE",
+          "to_state": "IDLE",
+          "inputs": [
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [],
+          "transition": null,
+          "outputs": [],
+          "timers": {
+            "T_DEAD": "idle"
+          }
+        },
+        {
+          "step": 1,
+          "from_state": "IDLE",
+          "to_state": "KM1_RUN",
+          "inputs": [
+            "FR1",
+            "FR2",
+            "POWER",
+            "SB0",
+            "SB1"
+          ],
+          "expired_timers": [],
+          "transition": "T5",
+          "outputs": [
+            "KM1"
+          ],
+          "timers": {
+            "T_DEAD": "idle"
+          }
+        }
+      ]
+    },
+    {
+      "id": "PROP-DP-REACH-KM2-01",
+      "kind": "reachability",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在合法输入约束下经 4 步可达",
+      "witness": [
+        {
+          "step": 0,
+          "from_state": "IDLE",
+          "to_state": "IDLE",
+          "inputs": [
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [],
+          "transition": null,
+          "outputs": [],
+          "timers": {
+            "T_DEAD": "idle"
+          }
+        },
+        {
+          "step": 1,
+          "from_state": "IDLE",
+          "to_state": "KM1_RUN",
+          "inputs": [
+            "FR1",
+            "FR2",
+            "POWER",
+            "SB0",
+            "SB1"
+          ],
+          "expired_timers": [],
+          "transition": "T5",
+          "outputs": [
+            "KM1"
+          ],
+          "timers": {
+            "T_DEAD": "idle"
+          }
+        },
+        {
+          "step": 2,
+          "from_state": "KM1_RUN",
+          "to_state": "DEADTIME",
+          "inputs": [
+            "FR2",
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [],
+          "transition": "T6",
+          "outputs": [],
+          "timers": {
+            "T_DEAD": "running"
+          }
+        },
+        {
+          "step": 3,
+          "from_state": "DEADTIME",
+          "to_state": "KM2_RUN",
+          "inputs": [
+            "FR2",
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [
+            "T_DEAD"
+          ],
+          "transition": "T7",
+          "outputs": [
+            "KM2"
+          ],
+          "timers": {
+            "T_DEAD": "idle"
+          }
+        }
+      ]
+    },
+    {
+      "id": "PROP-DP-FR1-OPEN-01",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 4 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "PROP-DP-DEADTIME-01",
+      "kind": "timing",
+      "passed": true,
+      "reason_code": "ok",
+      "observed_min_ms": 2000.0,
+      "required_min_ms": 2000.0,
+      "message": "所有可达路径最小可保证时间间隔为 2000 ms >= 2000 ms"
+    },
+    {
+      "id": "PROP-DP-TAKEOVER-01",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在环境假设与定时器公平进展下，全部 4 条触发入口均必然到达目标"
+    },
+    {
+      "id": "PROP-DP-FR1-PROTECT",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "PROP-DP-FR2-PROTECT",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    }
+  ],
+  "requirement_coverage": [
+    {
+      "id": "REQ-DP-SAFE-01",
+      "criticality": "safety",
+      "quote": "任意可达状态下，主泵 KM1 与备泵 KM2 严禁同时吸合。",
+      "property_ids": [
+        "PROP-DP-MUTEX-01"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-DP-SAFE-02",
+      "criticality": "safety",
+      "quote": "POWER=0、SB0=0 或双泵同时过载（FR1=0 且 FR2=0）时必须立即全部断开输出。",
+      "property_ids": [
+        "PROP-DP-HEALTH-OFF-01",
+        "PROP-DP-DUAL-OL-OFF-01"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-DP-SAFE-03",
+      "criticality": "safety",
+      "quote": "失电或急停复位恢复健康后，即使 SB1 仍保持按下也禁止自动重启。",
+      "property_ids": [
+        "PROP-DP-NO-AUTORESTART-01"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-DP-FUNC-01",
+      "criticality": "functional",
+      "quote": "待机停机且全部健康时按下 SB1 上升沿应投入主泵 KM1。",
+      "property_ids": [
+        "PROP-DP-START-KM1-01"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-DP-FUNC-02",
+      "criticality": "functional",
+      "quote": "KM1 单独运行态及 KM2 单独运行态均须可达。",
+      "property_ids": [
+        "PROP-DP-REACH-KM1-01",
+        "PROP-DP-REACH-KM2-01"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-DP-SAFE-04",
+      "criticality": "safety",
+      "quote": "主泵运行中遇 FR1=0（而 FR2=1）时立即断开 KM1。",
+      "property_ids": [
+        "PROP-DP-FR1-OPEN-01"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-DP-TIME-01",
+      "criticality": "timing",
+      "quote": "KM1 断开后切换投入 KM2 前须经历至少 2000 ms 切换死区延时（仅 POWER=0 或 SB0=0 可复位计时）；主泵运行中遇 FR1=0（而 FR2=1）时立即断开 KM1，经 >=2000 ms 死区后投入 KM2。",
+      "property_ids": [
+        "PROP-DP-DEADTIME-01",
+        "PROP-DP-TAKEOVER-01"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-DP-FR1-PROTECT",
+      "criticality": "safety",
+      "quote": "FR1 为 1 号泵热保护，单泵过载时应撤销对应泵的接触器命令。",
+      "property_ids": [
+        "PROP-DP-FR1-PROTECT"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-DP-FR2-PROTECT",
+      "criticality": "safety",
+      "quote": "FR2 为 2 号泵热保护，单泵过载时应撤销对应泵的接触器命令。",
+      "property_ids": [
+        "PROP-DP-FR2-PROTECT"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    }
+  ],
+  "pack_sha256": "46943650fbc444ae8acc072f79ab81eaf77f8f98abf10709e5aec20823279905",
+  "spec_sha256": "12e559323787c5388fdebc9af0220e5ceb7d566df70d8ee2f8f4de81a96bbafd",
+  "stats": {
+    "reachable_nodes": 28,
+    "legal_inputs": 32,
+    "properties_checked": 12,
+    "requirements_total": 9,
+    "requirements_passed": 9
+  }
+}

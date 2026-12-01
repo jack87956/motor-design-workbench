@@ -1,0 +1,12 @@
+﻿器件,数量,规格,依据
+QF,1,三极电动机支路短路保护；分断能力和瞬时整定待核,需现场预期短路电流、启动电流、接触器与过载继电器的厂商配合表
+KML,1,LC1D18 系列，AC-3；线圈后缀按控制电源核定,https://iportal.se.com/Contents/docs/SQD-LC1D18U7.PDF
+KMY,1,LC1D18 系列，AC-3；线圈后缀按控制电源核定,https://iportal.se.com/Contents/docs/SQD-LC1D18U7.PDF
+KMD,1,LC1D18 系列，AC-3；线圈后缀按控制电源核定,https://iportal.se.com/Contents/docs/SQD-LC1D18U7.PDF
+FR,1,LRD21，12–18 A,https://iportal.se.com/Contents/docs/SQD-LRD21_DATA%20SHEET.PDF
+PLC,1,FX2N,逻辑地址分配；实机点数、输出接口和驱动能力待核
+SB0,1,停止回路健康,控制要求
+SB1,1,启动/正转,控制要求
+M,1,三相异步电动机,用户参数
+MI,1,接触器机械联锁附件,配套接触器系列；换向或星/三角两只接触器间安装
+W,1,动力线与 PE；截面待复核,需敷设方式、长度、温度、压降与保护配合

@@ -1,0 +1,25 @@
+{
+  "schema": 3,
+  "pack_id": "pack_task10_plug_braking_15kw_v1",
+  "pack_sha256": "c6248421555cd7601ff509b2dd446d696ec47de2d124fd25a6c5fea9191e7a6e",
+  "spec_sha256": "bf9b4d90e2755ca94b4edbbde51da251395f7bc4cef961a6f26a359ae7b91288",
+  "engineering_revision": "f19ecda5a22ea335a245c9dfb7f93464feb30f77c33e2af1fd3f797b76921c8f",
+  "files": {
+    "audit_trail.json": "2b36ab57aa56c49b49e7e61198109b797c365901e00e3fedbdd35bef04e05c9a",
+    "bom.csv": "845c7de9afce5c00a48fcb5aac03227f3e46f7239651d412d9e74db9c1efbc05",
+    "control_circuit.svg": "80ea94f781691bdff974f0452668fee02b786c8c014c8b0bb9d3be30f6bfdc64",
+    "control_spec.json": "48845a55f9049f99c94d5b8275458f158ad2df0f4602149f488858ca9b04ada6",
+    "control_state_diagram.svg": "6b5c628572e066bf4161d54b8b594e012b10f72e1ac6dd0adb0c95b3ad9f2ebc",
+    "design_report.md": "64a2579a5207fd92d162603cf260a7296dcb4ceaa96a7af3699d75099084ce0d",
+    "devices.csv": "687d797dad3aab663721e31586a1a035dcfdc869027abfb891269e761321c272",
+    "engineering_model.json": "308be25bcf24cdcea6e0e736175667b57e453b579fd97067d663b67dfaebe46e",
+    "evidence_snapshots/materials/nameplate.md": "583c18d6cedb0475a9bb8ade3d214bd5b38e0685dcf55a63c68692ab5b5d9fbe",
+    "fx2n_equivalence.json": "3ca30a2a74a60edfa4b3af5ac0426cda671491f495323a32713f1fa0630c12b2",
+    "fx2n_program.txt": "e91ca38c1806687aae50ed81d739e0aeda1014f9a4c8315bbb6436d73f53dc0d",
+    "io_table.csv": "76f3cf0802838817191666443530ee6c21f6e9d39212c8c75a7d4fc3b587d70c",
+    "main_circuit.svg": "0a421a2e45820837c532cbc79381545f141ae24ab487ba925aef70a5d0d04c85",
+    "property_pack.json": "c4157bd06dde90d367f4319aff7a36bcf8a6562170901b48d7dbc85ab26c9a9b",
+    "verification_report.json": "7f2c8a4c1e9309847ae4ba755d2b538ef5467a0febfec9b480fa774001149f1b",
+    "wiring.csv": "8d87b6e8ac9398d995369eda9f88c24ea2d19daac06a951e39e922756465275c"
+  }
+}

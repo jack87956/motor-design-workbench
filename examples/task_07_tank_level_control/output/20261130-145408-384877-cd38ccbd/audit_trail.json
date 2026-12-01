@@ -1,0 +1,129 @@
+[
+  {
+    "round": 1,
+    "spec_sha256": "28a355ac1cd3b5d1ac5f0a6696d9cfbaccea07b810628c156a74806dac5af88d",
+    "pack_sha256": "379da97a357a87203cd6e5c27741057698c3b887658eadd7188249c90b669665",
+    "pack_tamper_attempt": false,
+    "passed": true,
+    "reason_codes": [],
+    "diff_from_prev": "(initial candidate)",
+    "candidate_spec": {
+      "schema_version": 1,
+      "name": "24V DC 水箱液位控制与声光报警",
+      "description": "每扫描周期 FILL = STOP_OK AND NOT HIGH；ALARM = HIGH（不受 STOP_OK 影响）。初始态全输出关闭。",
+      "inputs": [
+        {
+          "id": "STOP_OK",
+          "label": "停止按钮 S0 常闭干接点（闭合为1）"
+        },
+        {
+          "id": "HIGH",
+          "label": "高液位浮球 LS1 常开干接点（水满为1）"
+        }
+      ],
+      "outputs": [
+        "FILL",
+        "ALARM"
+      ],
+      "timers": [],
+      "states": [
+        {
+          "id": "IDLE",
+          "outputs": [],
+          "active_timers": []
+        },
+        {
+          "id": "FILLING",
+          "outputs": [
+            "FILL"
+          ],
+          "active_timers": []
+        },
+        {
+          "id": "ALARM_ON",
+          "outputs": [
+            "ALARM"
+          ],
+          "active_timers": []
+        },
+        {
+          "id": "ALARM_FILL_CUT",
+          "outputs": [
+            "ALARM"
+          ],
+          "active_timers": []
+        }
+      ],
+      "initial_state": "IDLE",
+      "transitions": [
+        {
+          "id": "T_INIT_ALARM",
+          "from": "*",
+          "to": "ALARM_ON",
+          "priority": 10,
+          "guard": {
+            "all_true": [
+              "STOP_OK",
+              "HIGH"
+            ]
+          }
+        },
+        {
+          "id": "T_INIT_ALARM_STOP",
+          "from": "*",
+          "to": "ALARM_FILL_CUT",
+          "priority": 10,
+          "guard": {
+            "all_false": [
+              "STOP_OK"
+            ],
+            "all_true": [
+              "HIGH"
+            ]
+          }
+        },
+        {
+          "id": "T_INIT_FILL",
+          "from": "*",
+          "to": "FILLING",
+          "priority": 10,
+          "guard": {
+            "all_true": [
+              "STOP_OK"
+            ],
+            "all_false": [
+              "HIGH"
+            ]
+          }
+        },
+        {
+          "id": "T_INIT_IDLE",
+          "from": "*",
+          "to": "IDLE",
+          "priority": 20,
+          "guard": {
+            "all_false": [
+              "STOP_OK",
+              "HIGH"
+            ]
+          }
+        }
+      ]
+    },
+    "feedback": {
+      "passed": true,
+      "reason_codes": [],
+      "schema_errors": [],
+      "interface_errors": [],
+      "failed_properties": [],
+      "failed_requirements": []
+    },
+    "stats": {
+      "reachable_nodes": 4,
+      "legal_inputs": 4,
+      "properties_checked": 15,
+      "requirements_total": 7,
+      "requirements_passed": 7
+    }
+  }
+]

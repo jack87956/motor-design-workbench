@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_direct_v1",
+  "title": "单向直接启动冻结验收性质包",
+  "frozen": true,
+  "required_inputs": ["POWER", "SB0", "FR", "SB1"],
+  "required_outputs": ["KM1"],
+  "environment_assumptions": [],
+  "requirements": [
+    {
+      "id": "REQ-DIR-SAFE-01",
+      "criticality": "safety",
+      "quote": "失电、按下停止按钮 SB0 或热继电器 FR 动作时必须立即撤销 KM1 输出。",
+      "property_ids": ["P_SAFE_HEALTH"]
+    },
+    {
+      "id": "REQ-DIR-FUNC-01",
+      "criticality": "functional",
+      "quote": "健康条件下按下启动按钮 SB1 能够启动并保持 KM1 运行。",
+      "property_ids": ["P_REACH_KM1", "P_RESP_START", "P_SAFE_RUN_START_EDGE"]
+    },
+    {
+      "id": "REQ-DIR-SAFE-02",
+      "criticality": "safety",
+      "quote": "停止或过载复位后，若 SB1 仍保持按下，禁止自动重启。",
+      "property_ids": ["P_RESP_NO_AUTORESTART"]
+    }
+  ],
+  "properties": [
+    {"id": "P_SAFE_RUN_START_EDGE", "kind": "safety", "description": "KM1 首次吸合须由健康条件下的 SB1 上升沿触发。", "check_initial": true, "expr": {"implies": [{"rising_output": "KM1"}, {"and": [{"rising_input": "SB1"}, {"prev_input": "POWER"}, {"prev_input": "SB0"}, {"prev_input": "FR"}]}]}},
+    {
+      "id": "P_SAFE_HEALTH",
+      "kind": "safety",
+      "description": "失电、停止或过载时所有输出必须为 0",
+      "expr": {
+        "implies": [
+          {"or": [{"not": {"input": "POWER"}}, {"not": {"input": "SB0"}}, {"not": {"input": "FR"}}]},
+          {"all_outputs_off": true}
+        ]
+      }
+    },
+    {
+      "id": "P_REACH_KM1",
+      "kind": "reachability",
+      "description": "合法输入下 KM1 可达",
+      "target": {"output": "KM1"}
+    },
+    {
+      "id": "P_RESP_START",
+      "kind": "response",
+      "description": "健康停机态按 SB1 上升沿后 KM1 立即吸合",
+      "when": {
+        "and": [
+          {"all_outputs_off": true},
+          {"prev_input": "POWER"},
+          {"prev_input": "SB0"},
+          {"prev_input": "FR"},
+          {"not": {"prev_input": "SB1"}}
+        ]
+      },
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"rising_input": "SB1"}
+        ]
+      },
+      "must_reach": {"output": "KM1"},
+      "max_steps": 1
+    },
+    {
+      "id": "P_RESP_NO_AUTORESTART",
+      "kind": "response",
+      "description": "故障/停止复位扫描周期即使 SB1 为高也禁止自启",
+      "when": {
+        "and": [
+          {"all_outputs_off": true},
+          {"or": [{"not": {"prev_input": "POWER"}}, {"not": {"prev_input": "SB0"}}, {"not": {"prev_input": "FR"}}]}
+        ]
+      },
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"input": "SB1"}
+        ]
+      },
+      "must_reach": {"all_outputs_off": true},
+      "max_steps": 1
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_plug_braking_time_v1",
+  "title": "单向运转与时间原则反接制动（纯定时切除、无速度继电器 KS）",
+  "frozen": true,
+  "required_inputs": ["POWER", "SB0", "FR", "SB1", "SB2"],
+  "required_outputs": ["KM1", "KM2"],
+  "braking": {
+    "mode": "unidirectional",
+    "principle": "time",
+    "resistor": false,
+    "basis": "小功率（< 10 kW）普通制动频次，采用时间原则反接制动（无速度继电器 KS），经灭弧死区后定时反接制动并自动切除。"
+  },
+  "environment_assumptions": [
+    {
+      "id": "ENV-SB1-SB2-MUTEX",
+      "description": "启动按钮 SB1 与停止/制动按钮 SB2 不会在同一扫描周期同时按下",
+      "expr": {"not_both": [{"input": "SB1"}, {"input": "SB2"}]}
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-PBT-01",
+      "criticality": "safety",
+      "quote": "运行接触器 KM1 与反接制动接触器 KM2 严禁同时吸合。",
+      "property_ids": ["S1-MUTEX"]
+    },
+    {
+      "id": "REQ-PBT-02",
+      "criticality": "safety",
+      "quote": "控制失电、总急停或热过载立即全停，且冷启动/复位首拍禁止自启。",
+      "property_ids": ["S2-HEALTH", "S3-NO-COLD-AUTOSTART", "I1-INIT-OFF"]
+    },
+    {
+      "id": "REQ-PBT-03",
+      "criticality": "timing",
+      "quote": "运行转反接制动须经至少 300 ms 灭弧死区，制动定时保持 1000~3000 ms 后自动切除 KM2 防反向起动。",
+      "property_ids": ["T1-DEAD-TIME", "T2-BRAKE-DURATION"]
+    },
+    {
+      "id": "REQ-PBT-04",
+      "criticality": "functional",
+      "quote": "初始待机态（命名 IDLE）健康时按 SB1 启动 KM1；运行中按 SB2 自动经死区进入定时反接制动 KM2。",
+      "property_ids": ["R1-REACH-RUN", "R2-REACH-BRAKE", "F1-START", "F2-STOP-BRAKE", "P_SAFE_RUN_START_EDGE"]
+    }
+  ],
+  "properties": [
+    {"id": "P_SAFE_RUN_START_EDGE", "kind": "safety", "description": "运行接触器 KM1 吸合须由健康条件下的 SB1 上升沿触发。", "check_initial": true, "expr": {"implies": [{"rising_output": "KM1"}, {"and": [{"rising_input": "SB1"}, {"prev_input": "POWER"}, {"prev_input": "SB0"}, {"prev_input": "FR"}, {"not": {"input": "SB2"}}]}]}},
+    {
+      "id": "S1-MUTEX",
+      "kind": "safety",
+      "check_initial": true,
+      "description": "KM1 与 KM2 严禁同时吸合",
+      "expr": {"not_both": [{"output": "KM1"}, {"output": "KM2"}]}
+    },
+    {
+      "id": "S2-HEALTH",
+      "kind": "safety",
+      "check_initial": true,
+      "description": "失电、急停或过载时所有输出立即关闭",
+      "expr": {
+        "implies": [
+          {"or": [{"not": {"input": "POWER"}}, {"not": {"input": "SB0"}}, {"not": {"input": "FR"}}]},
+          {"all_outputs_off": true}
+        ]
+      }
+    },
+    {
+      "id": "S3-NO-COLD-AUTOSTART",
+      "kind": "safety",
+      "description": "上一周期不健康时禁止本拍自动重启",
+      "expr": {
+        "implies": [
+          {"or": [{"not": {"prev_input": "POWER"}}, {"not": {"prev_input": "SB0"}}, {"not": {"prev_input": "FR"}}]},
+          {"all_outputs_off": true}
+        ]
+      }
+    },
+    {
+      "id": "I1-INIT-OFF",
+      "kind": "initial",
+      "description": "上电初始态所有输出关闭",
+      "expr": {"all_outputs_off": true}
+    },
+    {
+      "id": "R1-REACH-RUN",
+      "kind": "reachability",
+      "description": "正向运行态 KM1 可达",
+      "target": {"output": "KM1"}
+    },
+    {
+      "id": "R2-REACH-BRAKE",
+      "kind": "reachability",
+      "description": "反接制动态 KM2 可达",
+      "target": {"output": "KM2"}
+    },
+    {
+      "id": "F1-START",
+      "kind": "response",
+      "description": "待机健康按 SB1 上升沿立即启动 KM1",
+      "when": {
+        "and": [
+          {"state_is": "IDLE"},
+          {"prev_input": "POWER"},
+          {"prev_input": "SB0"},
+          {"prev_input": "FR"}
+        ]
+      },
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"not": {"input": "SB2"}},
+          {"rising_input": "SB1"}
+        ]
+      },
+      "must_reach": {"output": "KM1"},
+      "max_steps": 1
+    },
+    {
+      "id": "F2-STOP-BRAKE",
+      "kind": "response",
+      "description": "运行中按停止 SB2 后经死区自动投入 KM2 定时反接制动",
+      "when": {"output": "KM1"},
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"input": "SB2"},
+          {"not": {"input": "SB1"}}
+        ]
+      },
+      "hold_assumptions": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"not": {"input": "SB1"}}
+        ]
+      },
+      "must_reach": {"output": "KM2"},
+      "max_steps": 3
+    },
+    {
+      "id": "T1-DEAD-TIME",
+      "kind": "timing",
+      "subtype": "min_delay_between",
+      "description": "KM1 释放至 KM2 吸合至少间隔 300 ms 灭弧死区",
+      "from_event": {"falling_output": "KM1"},
+      "to_event": {"rising_output": "KM2"},
+      "reset_on": {"or": [{"not": {"input": "POWER"}}, {"not": {"input": "SB0"}}, {"not": {"input": "FR"}}]},
+      "min_ms": 300
+    },
+    {
+      "id": "T2-BRAKE-DURATION",
+      "kind": "timing",
+      "subtype": "max_timeout_to",
+      "description": "时间原则反接制动 KM2 持续 1000~3000 ms 后自动切除停机",
+      "from_event": {"rising_output": "KM2"},
+      "while_assumptions": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"not": {"input": "SB1"}}
+        ]
+      },
+      "must_reach": {"all_outputs_off": true},
+      "min_ms": 1000,
+      "max_ms": 3000
+    }
+  ]
+}

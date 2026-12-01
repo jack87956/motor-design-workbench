@@ -1,0 +1,20 @@
+﻿器件,数量,规格,依据
+QF,1,NSX100F TM25D（目录候选）,持续热校验 ≥ 19 A，教学瞬时阈值约 10 × In 且高于 98.8 A。整定曲线、分断及上下级配合待核。https://download.se.com/files?filename=Catalog&p_Doc_Ref=LVPED221001EN
+KM1,1,LC1D18 系列，AC-3；线圈后缀按控制电源核定,https://iportal.se.com/Contents/docs/SQD-LC1D18U7.PDF
+FR1,1,LRD21，12–18 A；候选待核,https://iportal.se.com/Contents/docs/SQD-LRD21_DATA%20SHEET.PDF；排序仅用于展示，实际安装、整定及配合待核
+M1,1,三相异步电机 7.5 kW / 380 V / 15.2 A,采用适用工况铭牌线电流。引文见 task.md。
+QF1,1,GV2ME20，整定范围 13–18 A,以铭牌或估算的额定电流 15.2 A 核对整定范围。分断能力与厂家配合表待现场核定。https://productinfo.se.com/8536db0901_motorcontrolsolutions_db/viewer?docidentity=GroupMotorInstallations-0C5D41EF&extension=xml&lang=en&manualidentity=DocumentTypeProductCategoryRangeNam-0C59FEDE
+KM2,1,LC1D18 系列，AC-3；线圈后缀按控制电源核定,https://iportal.se.com/Contents/docs/SQD-LC1D18U7.PDF
+FR2,1,LRD21，12–18 A；候选待核,https://iportal.se.com/Contents/docs/SQD-LRD21_DATA%20SHEET.PDF；排序仅用于展示，实际安装、整定及配合待核
+M2,1,三相异步电机 7.5 kW / 380 V / 15.2 A,采用适用工况铭牌线电流。引文见 task.md。
+QF2,1,GV2ME20，整定范围 13–18 A,以铭牌或估算的额定电流 15.2 A 核对整定范围。分断能力与厂家配合表待现场核定。https://productinfo.se.com/8536db0901_motorcontrolsolutions_db/viewer?docidentity=GroupMotorInstallations-0C5D41EF&extension=xml&lang=en&manualidentity=DocumentTypeProductCategoryRangeNam-0C59FEDE
+PLC,1,FX2N DI>=7 DO>=2 含定时器,spec:双泵轮换与三次过载闭锁
+POWER,1,按钮/开关/故障辅助触点,spec:inputs[X0]
+SB0,1,按钮/开关/故障辅助触点,spec:inputs[X1]
+SB1,1,按钮/开关/故障辅助触点,spec:inputs[X4]
+SB2,1,按钮/开关/故障辅助触点,spec:inputs[X5]
+RST,1,按钮/开关/故障辅助触点,spec:inputs[X6]
+MI,1,接触器电气/机械互锁附件,spec:双泵轮换与三次过载闭锁:mutex
+W_MAIN,1,铜芯 2.5 mm²（教学参考）,按 19 A 查教学载流量表。敷设方式、温度与压降待现场复核。
+W1,1,铜芯 2.5 mm²（教学参考）,按 19 A 查教学载流量表。敷设方式、温度与压降待现场复核。
+W2,1,铜芯 2.5 mm²（教学参考）,按 19 A 查教学载流量表。敷设方式、温度与压降待现场复核。

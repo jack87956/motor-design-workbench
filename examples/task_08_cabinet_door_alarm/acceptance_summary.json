@@ -1,0 +1,13 @@
+{
+  "status": "complete",
+  "mode": "real",
+  "model": "deepseek-flash",
+  "draft_version": "20261130-145331-170937-d4b6af9a",
+  "final_version": "20261130-145501-937232-c22c0f5f",
+  "review_mode": "scripted_acceptance_with_codex_review",
+  "properties_passed": 11,
+  "requirements_passed": 7,
+  "fx2n_edges": 28,
+  "verification_rounds": 3,
+  "audit_errors": []
+}

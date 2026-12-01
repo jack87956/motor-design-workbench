@@ -1,0 +1,63 @@
+{
+  "timestamp": "2026-11-30T11:31:33.459302+08:00",
+  "model": "deepseek-flash",
+  "max_rounds": 4,
+  "results": [
+    {
+      "scenario": "star_delta",
+      "pack_id": "pack_star_delta_v1",
+      "passed": true,
+      "rounds_used": 3,
+      "first_round_passed": false,
+      "repaired_via_counterexample": true,
+      "round_reason_codes": [
+        [
+          "response_violation",
+          "timing_timeout_violated"
+        ],
+        [
+          "response_violation"
+        ],
+        []
+      ],
+      "audit_file": "star_delta_audit_trail.json"
+    },
+    {
+      "scenario": "dual_motor_seq",
+      "pack_id": "pack_dual_motor_seq_v1",
+      "passed": true,
+      "rounds_used": 1,
+      "first_round_passed": true,
+      "repaired_via_counterexample": false,
+      "round_reason_codes": [
+        []
+      ],
+      "audit_file": "dual_motor_seq_audit_trail.json"
+    }
+  ],
+  "metrics": {
+    "total": 2,
+    "passed": 2,
+    "failed": 0,
+    "pass_rate": 1.0,
+    "first_round_pass_count": 1,
+    "counterexample_repair_success_count": 1
+  },
+  "injected_fault_repair": {
+    "scenario": "dual_motor_seq",
+    "injected_reason_codes": [
+      "response_violation",
+      "timing_min_delay_violated"
+    ],
+    "repaired_passed": true,
+    "repair_rounds_used": 1,
+    "round_reason_codes": [
+      [
+        "response_violation",
+        "timing_min_delay_violated"
+      ],
+      []
+    ],
+    "audit_file": "dual_motor_seq_injected_fault_repair_audit.json"
+  }
+}

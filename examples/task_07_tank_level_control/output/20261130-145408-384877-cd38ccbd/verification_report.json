@@ -1,0 +1,239 @@
+{
+  "passed": true,
+  "status": "pass",
+  "reason_codes": [],
+  "schema_errors": [],
+  "interface_errors": [],
+  "property_results": [
+    {
+      "id": "P-LV-SAFE-01",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "P-LV-SAFE-02",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "P-LV-SAFE-03",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "P-LV-SAFE-04",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "P-LV-SAFE-05",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "P-LV-SAFE-06",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "P-LV-INIT-01",
+      "kind": "initial",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "上电初始状态满足输出约束"
+    },
+    {
+      "id": "P-LV-RESP-01",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 4 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P-LV-RESP-02",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 4 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P-LV-RESP-03",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 2 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P-LV-RESP-04",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 4 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P-LV-RESP-05",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 4 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P-LV-REACH-01",
+      "kind": "reachability",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在合法输入约束下经 1 步可达",
+      "witness": [
+        {
+          "step": 0,
+          "from_state": "IDLE",
+          "to_state": "FILLING",
+          "inputs": [
+            "STOP_OK"
+          ],
+          "expired_timers": [],
+          "transition": "T_INIT_FILL",
+          "outputs": [
+            "FILL"
+          ],
+          "timers": {}
+        }
+      ]
+    },
+    {
+      "id": "P-LV-REACH-02",
+      "kind": "reachability",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在合法输入约束下经 1 步可达",
+      "witness": [
+        {
+          "step": 0,
+          "from_state": "IDLE",
+          "to_state": "ALARM_FILL_CUT",
+          "inputs": [
+            "HIGH"
+          ],
+          "expired_timers": [],
+          "transition": "T_INIT_ALARM_STOP",
+          "outputs": [
+            "ALARM"
+          ],
+          "timers": {}
+        }
+      ]
+    },
+    {
+      "id": "HW-CUTOFF-FILL",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    }
+  ],
+  "requirement_coverage": [
+    {
+      "id": "REQ-LV-SAFE-01",
+      "criticality": "safety",
+      "quote": "每个扫描周期，仅当 STOP_OK=1 且 HIGH=0 才通电进水。停止按钮断开或水满时，进水阀立即失电关闭。",
+      "property_ids": [
+        "P-LV-SAFE-02",
+        "P-LV-SAFE-03",
+        "P-LV-SAFE-04"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-LV-SAFE-02",
+      "criticality": "safety",
+      "quote": "一组接 PLC；另一组串接在进水阀中间继电器线圈回路，直接切断进水阀支路。停止按钮不切断声光报警支路。",
+      "property_ids": [
+        "P-LV-SAFE-03",
+        "P-LV-SAFE-01"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-LV-SAFE-03",
+      "criticality": "safety",
+      "quote": "进水电磁阀 YV1（信号 FILL）失电关闭",
+      "property_ids": [
+        "P-LV-SAFE-02"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-LV-SAFE-04",
+      "criticality": "safety",
+      "quote": "控制规格初始状态的输出全部关闭。",
+      "property_ids": [
+        "P-LV-INIT-01"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-LV-FUNC-01",
+      "criticality": "functional",
+      "quote": "声光报警器 HA1（信号 ALARM）仅跟随 HIGH，水满当拍报警，水位下降当拍解除。即使 STOP_OK=0，水满时仍须报警。",
+      "property_ids": [
+        "P-LV-SAFE-01",
+        "P-LV-SAFE-05",
+        "P-LV-RESP-01",
+        "P-LV-RESP-02"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-LV-FUNC-02",
+      "criticality": "functional",
+      "quote": "每个扫描周期，仅当 STOP_OK=1 且 HIGH=0 才通电进水。",
+      "property_ids": [
+        "P-LV-RESP-03",
+        "P-LV-RESP-04",
+        "P-LV-RESP-05",
+        "P-LV-REACH-01",
+        "P-LV-REACH-02"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-LV-FUNC-03",
+      "criticality": "functional",
+      "quote": "从第一个有效 PLC 扫描起执行上述条件。基础逻辑不需要定时器或通信。",
+      "property_ids": [
+        "P-LV-SAFE-01",
+        "P-LV-SAFE-02",
+        "P-LV-RESP-04"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    }
+  ],
+  "pack_sha256": "379da97a357a87203cd6e5c27741057698c3b887658eadd7188249c90b669665",
+  "spec_sha256": "28a355ac1cd3b5d1ac5f0a6696d9cfbaccea07b810628c156a74806dac5af88d",
+  "stats": {
+    "reachable_nodes": 4,
+    "legal_inputs": 4,
+    "properties_checked": 15,
+    "requirements_total": 7,
+    "requirements_passed": 7
+  }
+}

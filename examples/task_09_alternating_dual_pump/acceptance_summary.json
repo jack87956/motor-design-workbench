@@ -1,0 +1,42 @@
+{
+  "mode": "offline_reference",
+  "status": "complete",
+  "version": "20261130-161544-421604-ec6d06ae",
+  "output": "output/20261130-161544-421604-ec6d06ae",
+  "model": null,
+  "pack_sha256": "3c4bc080a06a167843643d6b0fb86a953c7ea7badf1c5814ab9c911a981fc3ee",
+  "spec_sha256": "ec1b30052ef2d4ea81a78efee9f88f945e1fdd3cf48a37ba05da100ee30aaea6",
+  "properties_passed": 26,
+  "requirements_passed": 7,
+  "fx2n_equivalent": true,
+  "fx2n_logic_states": 216,
+  "fx2n_hardware_contexts": 260,
+  "fx2n_edges": 39424,
+  "counters": {
+    "C_FAULT": {
+      "device": "C0",
+      "preset": 3,
+      "inc_bit": "M250",
+      "rst_bit": "M280"
+    },
+    "C_ALT": {
+      "device": "C1",
+      "preset": 1,
+      "inc_bit": "M251",
+      "rst_bit": "M281"
+    },
+    "C_PRELOCK": {
+      "device": "C2",
+      "preset": 2,
+      "inc_bit": "M252",
+      "rst_bit": "M282"
+    }
+  },
+  "max_concurrent_motors": 1,
+  "I_bus_cont": 15.2,
+  "I_peak": 98.8,
+  "I_calc": 19.0,
+  "main_breaker": "NSX100F TM25D",
+  "audit_errors": [],
+  "review_method": "maintained_reference"
+}

@@ -1,0 +1,1859 @@
+{
+  "schema_version": 1,
+  "devices": [
+    {
+      "id": "SUPPLY",
+      "label": "SUPPLY",
+      "role": "boundary"
+    },
+    {
+      "id": "QF",
+      "label": "QF",
+      "kind": "breaker",
+      "bom": {
+        "器件": "QF",
+        "数量": 1,
+        "规格": "NSX100F TM40D（目录候选）",
+        "依据": "持续热校验 ≥ 37.625 A，教学瞬时阈值约 10 × In 且高于普通冷启动尖峰 195.65 A（不含反接制动 s ≈ 2 冲击工况，反接制动瞬动整定与 AC-4 配合须另行独立核定）。https://download.se.com/files?filename=Catalog&p_Doc_Ref=LVPED221001EN"
+      }
+    },
+    {
+      "id": "KM1",
+      "label": "KM1",
+      "kind": "contactor",
+      "bom": {
+        "器件": "KM1",
+        "数量": 1,
+        "规格": "LC1D32 系列，AC-3；线圈后缀按控制电源核定",
+        "依据": "https://download.se.com/files?p_Doc_Ref=ZXPTESYSMOTOR"
+      }
+    },
+    {
+      "id": "KM2",
+      "label": "KM2",
+      "kind": "contactor",
+      "bom": {
+        "器件": "KM2",
+        "数量": 1,
+        "规格": "LC1D32 系列，AC-3；线圈后缀按控制电源核定",
+        "依据": "https://download.se.com/files?p_Doc_Ref=ZXPTESYSMOTOR"
+      }
+    },
+    {
+      "id": "R",
+      "label": "R",
+      "kind": "resistor",
+      "bom": {
+        "器件": "R",
+        "数量": 1,
+        "规格": "三相反接制动限流电阻（本轮计算教学参考约 2.92 Ω/相，实际阻值与短时热容量待核）",
+        "依据": "按相电压 219.4 V、限流至约 2.5 × In（75.25 A）作教学估算得每相约 2.92 Ω；实际阻值与短时热容量须按电机等效电路与飞轮惯量核定。 绑定电机 M1（30.1 A，来源 materials/nameplate.md）。"
+      }
+    },
+    {
+      "id": "FR",
+      "label": "FR",
+      "kind": "thermal",
+      "bom": {
+        "器件": "FR",
+        "数量": 1,
+        "规格": "LRD32，23–32 A / LRD340，30–40 A；候选待核",
+        "依据": "https://download.se.com/files?filename=Catalog&p_Doc_Ref=MKTED210011EN、https://download.se.com/files?filename=Catalog&p_Doc_Ref=MKTED210011EN；排序仅用于展示，实际安装、整定及配合待核"
+      }
+    },
+    {
+      "id": "M1",
+      "label": "M1",
+      "kind": "motor",
+      "bom": {
+        "器件": "M1",
+        "数量": 1,
+        "规格": "三相异步电机 15 kW / 380 V / 30.1 A",
+        "依据": "采用适用工况铭牌线电流。引文见 materials/nameplate.md。"
+      }
+    },
+    {
+      "id": "QF1",
+      "label": "QF1",
+      "kind": "breaker",
+      "bom": {
+        "器件": "QF1",
+        "数量": 1,
+        "规格": "GV2ME32，整定范围 24–32 A",
+        "依据": "以铭牌或估算的额定电流 30.1 A 核对整定范围。分断能力与厂家配合表待现场核定。https://productinfo.se.com/8536db0901_motorcontrolsolutions_db/viewer?docidentity=GroupMotorInstallations-0C5D41EF&extension=xml&lang=en&manualidentity=DocumentTypeProductCategoryRangeNam-0C59FEDE"
+      }
+    },
+    {
+      "id": "CONTROL",
+      "label": "CONTROL",
+      "role": "boundary"
+    },
+    {
+      "id": "INPUT_SUPPLY",
+      "label": "INPUT_SUPPLY",
+      "role": "boundary"
+    },
+    {
+      "id": "PLC",
+      "label": "PLC",
+      "kind": "plc",
+      "bom": {
+        "器件": "PLC",
+        "数量": 1,
+        "规格": "FX2N DI>=6 DO>=2 含定时器",
+        "依据": "spec:single_motor_speed_plug_braking"
+      }
+    },
+    {
+      "id": "POWER",
+      "label": "POWER",
+      "kind": "button",
+      "bom": {
+        "器件": "POWER",
+        "数量": 1,
+        "规格": "按钮/开关/故障辅助触点",
+        "依据": "spec:inputs[X0]"
+      }
+    },
+    {
+      "id": "SB0",
+      "label": "SB0",
+      "kind": "emergency",
+      "bom": {
+        "器件": "SB0",
+        "数量": 1,
+        "规格": "按钮/开关/故障辅助触点",
+        "依据": "spec:inputs[X1]"
+      }
+    },
+    {
+      "id": "SB1",
+      "label": "SB1",
+      "kind": "button",
+      "bom": {
+        "器件": "SB1",
+        "数量": 1,
+        "规格": "按钮/开关/故障辅助触点",
+        "依据": "spec:inputs[X3]"
+      }
+    },
+    {
+      "id": "SB2",
+      "label": "SB2",
+      "kind": "button",
+      "bom": {
+        "器件": "SB2",
+        "数量": 1,
+        "规格": "按钮/开关/故障辅助触点",
+        "依据": "spec:inputs[X4]"
+      }
+    },
+    {
+      "id": "KS",
+      "label": "KS",
+      "kind": "speed_relay",
+      "bom": {
+        "器件": "KS",
+        "数量": 1,
+        "规格": "速度继电器常开触点（与电机同轴安装，动作/复位转速整定待核）",
+        "依据": "spec:inputs[X5]"
+      }
+    },
+    {
+      "id": "MI",
+      "label": "MI",
+      "kind": "interlock",
+      "bom": {
+        "器件": "MI",
+        "数量": 1,
+        "规格": "接触器电气/机械互锁附件",
+        "依据": "spec:single_motor_speed_plug_braking:mutex"
+      }
+    },
+    {
+      "id": "W_MAIN",
+      "label": "W_MAIN",
+      "kind": "wire",
+      "bom": {
+        "器件": "W_MAIN",
+        "数量": 1,
+        "规格": "铜芯 10 mm²（教学参考）",
+        "依据": "按 37.625 A 查教学载流量表。敷设方式、温度与压降待现场复核。"
+      }
+    },
+    {
+      "id": "W1",
+      "label": "W1",
+      "kind": "wire",
+      "bom": {
+        "器件": "W1",
+        "数量": 1,
+        "规格": "铜芯 10 mm²（教学参考）",
+        "依据": "按 37.625 A 查教学载流量表。敷设方式、温度与压降待现场复核。"
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "SUPPLY/L1",
+      "device": "SUPPLY",
+      "sheet": "main",
+      "kind": "port",
+      "label": "L1"
+    },
+    {
+      "id": "QF/L1",
+      "device": "QF",
+      "sheet": "main",
+      "kind": "breaker",
+      "label": "QF"
+    },
+    {
+      "id": "KM1/L1",
+      "device": "KM1",
+      "sheet": "main",
+      "kind": "no",
+      "label": "KM1"
+    },
+    {
+      "id": "KM2/L1",
+      "device": "KM2",
+      "sheet": "main",
+      "kind": "no",
+      "label": "KM2"
+    },
+    {
+      "id": "R/L1",
+      "device": "R",
+      "sheet": "main",
+      "kind": "resistor",
+      "label": "R"
+    },
+    {
+      "id": "FR/L1",
+      "device": "FR",
+      "sheet": "main",
+      "kind": "thermal",
+      "label": "FR"
+    },
+    {
+      "id": "M1/U",
+      "device": "M1",
+      "sheet": "main",
+      "kind": "port",
+      "label": "U"
+    },
+    {
+      "id": "QF1/L1",
+      "device": "QF1",
+      "sheet": "main",
+      "kind": "breaker",
+      "label": "QF1"
+    },
+    {
+      "id": "SUPPLY/L2",
+      "device": "SUPPLY",
+      "sheet": "main",
+      "kind": "port",
+      "label": "L2"
+    },
+    {
+      "id": "QF/L2",
+      "device": "QF",
+      "sheet": "main",
+      "kind": "breaker",
+      "label": "QF"
+    },
+    {
+      "id": "KM1/L2",
+      "device": "KM1",
+      "sheet": "main",
+      "kind": "no",
+      "label": "KM1"
+    },
+    {
+      "id": "KM2/L2",
+      "device": "KM2",
+      "sheet": "main",
+      "kind": "no",
+      "label": "KM2"
+    },
+    {
+      "id": "R/L2",
+      "device": "R",
+      "sheet": "main",
+      "kind": "resistor",
+      "label": "R"
+    },
+    {
+      "id": "FR/L2",
+      "device": "FR",
+      "sheet": "main",
+      "kind": "thermal",
+      "label": "FR"
+    },
+    {
+      "id": "M1/V",
+      "device": "M1",
+      "sheet": "main",
+      "kind": "port",
+      "label": "V"
+    },
+    {
+      "id": "QF1/L2",
+      "device": "QF1",
+      "sheet": "main",
+      "kind": "breaker",
+      "label": "QF1"
+    },
+    {
+      "id": "SUPPLY/L3",
+      "device": "SUPPLY",
+      "sheet": "main",
+      "kind": "port",
+      "label": "L3"
+    },
+    {
+      "id": "QF/L3",
+      "device": "QF",
+      "sheet": "main",
+      "kind": "breaker",
+      "label": "QF"
+    },
+    {
+      "id": "KM1/L3",
+      "device": "KM1",
+      "sheet": "main",
+      "kind": "no",
+      "label": "KM1"
+    },
+    {
+      "id": "KM2/L3",
+      "device": "KM2",
+      "sheet": "main",
+      "kind": "no",
+      "label": "KM2"
+    },
+    {
+      "id": "R/L3",
+      "device": "R",
+      "sheet": "main",
+      "kind": "resistor",
+      "label": "R"
+    },
+    {
+      "id": "FR/L3",
+      "device": "FR",
+      "sheet": "main",
+      "kind": "thermal",
+      "label": "FR"
+    },
+    {
+      "id": "M1/W",
+      "device": "M1",
+      "sheet": "main",
+      "kind": "port",
+      "label": "W"
+    },
+    {
+      "id": "QF1/L3",
+      "device": "QF1",
+      "sheet": "main",
+      "kind": "breaker",
+      "label": "QF1"
+    },
+    {
+      "id": "SUPPLY/PE",
+      "device": "SUPPLY",
+      "sheet": "main",
+      "kind": "port",
+      "label": "PE"
+    },
+    {
+      "id": "M1/frame",
+      "device": "M1",
+      "sheet": "main",
+      "kind": "port",
+      "label": "机壳"
+    },
+    {
+      "id": "CONTROL/feed",
+      "device": "CONTROL",
+      "sheet": "control",
+      "kind": "port",
+      "label": "控制电源"
+    },
+    {
+      "id": "CONTROL/return",
+      "device": "CONTROL",
+      "sheet": "control",
+      "kind": "port",
+      "label": "电源返回"
+    },
+    {
+      "id": "INPUT_SUPPLY/feed",
+      "device": "INPUT_SUPPLY",
+      "sheet": "control",
+      "kind": "port",
+      "label": "输入侧供电"
+    },
+    {
+      "id": "PLC/X0",
+      "device": "PLC",
+      "sheet": "control",
+      "kind": "input",
+      "label": "X0",
+      "address": "X0"
+    },
+    {
+      "id": "POWER/feedback",
+      "device": "POWER",
+      "sheet": "control",
+      "kind": "no",
+      "label": "POWER 采样"
+    },
+    {
+      "id": "PLC/X1",
+      "device": "PLC",
+      "sheet": "control",
+      "kind": "input",
+      "label": "X1",
+      "address": "X1"
+    },
+    {
+      "id": "SB0/feedback",
+      "device": "SB0",
+      "sheet": "control",
+      "kind": "nc",
+      "label": "SB0 采样"
+    },
+    {
+      "id": "PLC/X2",
+      "device": "PLC",
+      "sheet": "control",
+      "kind": "input",
+      "label": "X2",
+      "address": "X2"
+    },
+    {
+      "id": "FR/feedback",
+      "device": "FR",
+      "sheet": "control",
+      "kind": "nc",
+      "label": "FR 采样"
+    },
+    {
+      "id": "PLC/X3",
+      "device": "PLC",
+      "sheet": "control",
+      "kind": "input",
+      "label": "X3",
+      "address": "X3"
+    },
+    {
+      "id": "SB1/feedback",
+      "device": "SB1",
+      "sheet": "control",
+      "kind": "no",
+      "label": "SB1 采样"
+    },
+    {
+      "id": "PLC/X4",
+      "device": "PLC",
+      "sheet": "control",
+      "kind": "input",
+      "label": "X4",
+      "address": "X4"
+    },
+    {
+      "id": "SB2/feedback",
+      "device": "SB2",
+      "sheet": "control",
+      "kind": "no",
+      "label": "SB2 采样"
+    },
+    {
+      "id": "PLC/X5",
+      "device": "PLC",
+      "sheet": "control",
+      "kind": "input",
+      "label": "X5",
+      "address": "X5"
+    },
+    {
+      "id": "KS/feedback",
+      "device": "KS",
+      "sheet": "control",
+      "kind": "no",
+      "label": "KS 采样"
+    },
+    {
+      "id": "SB0/stop",
+      "device": "SB0",
+      "sheet": "control",
+      "kind": "nc",
+      "label": "SB0 停止常闭"
+    },
+    {
+      "id": "FR/trip",
+      "device": "FR",
+      "sheet": "control",
+      "kind": "nc",
+      "label": "FR 过载常闭"
+    },
+    {
+      "id": "PLC/Y0",
+      "device": "PLC",
+      "sheet": "control",
+      "kind": "driver",
+      "label": "Y0 · 驱动接口",
+      "address": "Y0"
+    },
+    {
+      "id": "KM1/coil",
+      "device": "KM1",
+      "sheet": "control",
+      "kind": "coil",
+      "label": "KM1"
+    },
+    {
+      "id": "KM2/lock",
+      "device": "KM2",
+      "sheet": "control",
+      "kind": "nc",
+      "label": "KM2 常闭"
+    },
+    {
+      "id": "PLC/Y1",
+      "device": "PLC",
+      "sheet": "control",
+      "kind": "driver",
+      "label": "Y1 · 驱动接口",
+      "address": "Y1"
+    },
+    {
+      "id": "KM2/coil",
+      "device": "KM2",
+      "sheet": "control",
+      "kind": "coil",
+      "label": "KM2"
+    },
+    {
+      "id": "KM1/lock",
+      "device": "KM1",
+      "sheet": "control",
+      "kind": "nc",
+      "label": "KM1 常闭"
+    }
+  ],
+  "terminals": [
+    {
+      "id": "SUPPLY/L1/out",
+      "part": "SUPPLY/L1",
+      "label": "L1.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "QF/L1/in",
+      "part": "QF/L1",
+      "label": "L1.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "QF/L1/out",
+      "part": "QF/L1",
+      "label": "L1.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM1/L1/in",
+      "part": "KM1/L1",
+      "label": "L1.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM1/L1/out",
+      "part": "KM1/L1",
+      "label": "L1.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM2/L1/in",
+      "part": "KM2/L1",
+      "label": "L1.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM2/L1/out",
+      "part": "KM2/L1",
+      "label": "L1.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "R/L1/in",
+      "part": "R/L1",
+      "label": "L1.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "R/L1/out",
+      "part": "R/L1",
+      "label": "L1.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "FR/L1/in",
+      "part": "FR/L1",
+      "label": "L1.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "FR/L1/out",
+      "part": "FR/L1",
+      "label": "L1.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "M1/U/in",
+      "part": "M1/U",
+      "label": "U.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "QF1/L1/in",
+      "part": "QF1/L1",
+      "label": "L1.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "QF1/L1/out",
+      "part": "QF1/L1",
+      "label": "L1.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "SUPPLY/L2/out",
+      "part": "SUPPLY/L2",
+      "label": "L2.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "QF/L2/in",
+      "part": "QF/L2",
+      "label": "L2.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "QF/L2/out",
+      "part": "QF/L2",
+      "label": "L2.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM1/L2/in",
+      "part": "KM1/L2",
+      "label": "L2.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM1/L2/out",
+      "part": "KM1/L2",
+      "label": "L2.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM2/L2/in",
+      "part": "KM2/L2",
+      "label": "L2.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM2/L2/out",
+      "part": "KM2/L2",
+      "label": "L2.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "R/L2/in",
+      "part": "R/L2",
+      "label": "L2.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "R/L2/out",
+      "part": "R/L2",
+      "label": "L2.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "FR/L2/in",
+      "part": "FR/L2",
+      "label": "L2.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "FR/L2/out",
+      "part": "FR/L2",
+      "label": "L2.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "M1/V/in",
+      "part": "M1/V",
+      "label": "V.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "QF1/L2/in",
+      "part": "QF1/L2",
+      "label": "L2.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "QF1/L2/out",
+      "part": "QF1/L2",
+      "label": "L2.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "SUPPLY/L3/out",
+      "part": "SUPPLY/L3",
+      "label": "L3.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "QF/L3/in",
+      "part": "QF/L3",
+      "label": "L3.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "QF/L3/out",
+      "part": "QF/L3",
+      "label": "L3.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM1/L3/in",
+      "part": "KM1/L3",
+      "label": "L3.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM1/L3/out",
+      "part": "KM1/L3",
+      "label": "L3.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM2/L3/in",
+      "part": "KM2/L3",
+      "label": "L3.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM2/L3/out",
+      "part": "KM2/L3",
+      "label": "L3.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "R/L3/in",
+      "part": "R/L3",
+      "label": "L3.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "R/L3/out",
+      "part": "R/L3",
+      "label": "L3.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "FR/L3/in",
+      "part": "FR/L3",
+      "label": "L3.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "FR/L3/out",
+      "part": "FR/L3",
+      "label": "L3.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "M1/W/in",
+      "part": "M1/W",
+      "label": "W.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "QF1/L3/in",
+      "part": "QF1/L3",
+      "label": "L3.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "QF1/L3/out",
+      "part": "QF1/L3",
+      "label": "L3.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "SUPPLY/PE/out",
+      "part": "SUPPLY/PE",
+      "label": "PE.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "M1/frame/PE",
+      "part": "M1/frame",
+      "label": "frame.PE",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "CONTROL/feed/out",
+      "part": "CONTROL/feed",
+      "label": "feed.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "CONTROL/return/in",
+      "part": "CONTROL/return",
+      "label": "return.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "INPUT_SUPPLY/feed/out",
+      "part": "INPUT_SUPPLY/feed",
+      "label": "feed.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/X0/signal",
+      "part": "PLC/X0",
+      "label": "X0.signal",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "POWER/feedback/in",
+      "part": "POWER/feedback",
+      "label": "feedback.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "POWER/feedback/out",
+      "part": "POWER/feedback",
+      "label": "feedback.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/X1/signal",
+      "part": "PLC/X1",
+      "label": "X1.signal",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "SB0/feedback/in",
+      "part": "SB0/feedback",
+      "label": "feedback.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "SB0/feedback/out",
+      "part": "SB0/feedback",
+      "label": "feedback.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/X2/signal",
+      "part": "PLC/X2",
+      "label": "X2.signal",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "FR/feedback/in",
+      "part": "FR/feedback",
+      "label": "feedback.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "FR/feedback/out",
+      "part": "FR/feedback",
+      "label": "feedback.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/X3/signal",
+      "part": "PLC/X3",
+      "label": "X3.signal",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "SB1/feedback/in",
+      "part": "SB1/feedback",
+      "label": "feedback.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "SB1/feedback/out",
+      "part": "SB1/feedback",
+      "label": "feedback.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/X4/signal",
+      "part": "PLC/X4",
+      "label": "X4.signal",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "SB2/feedback/in",
+      "part": "SB2/feedback",
+      "label": "feedback.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "SB2/feedback/out",
+      "part": "SB2/feedback",
+      "label": "feedback.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/X5/signal",
+      "part": "PLC/X5",
+      "label": "X5.signal",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KS/feedback/in",
+      "part": "KS/feedback",
+      "label": "feedback.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KS/feedback/out",
+      "part": "KS/feedback",
+      "label": "feedback.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "SB0/stop/in",
+      "part": "SB0/stop",
+      "label": "stop.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "SB0/stop/out",
+      "part": "SB0/stop",
+      "label": "stop.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "FR/trip/in",
+      "part": "FR/trip",
+      "label": "trip.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "FR/trip/out",
+      "part": "FR/trip",
+      "label": "trip.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/Y0/in",
+      "part": "PLC/Y0",
+      "label": "Y0.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/Y0/out",
+      "part": "PLC/Y0",
+      "label": "Y0.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM1/coil/in",
+      "part": "KM1/coil",
+      "label": "coil.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM1/coil/out",
+      "part": "KM1/coil",
+      "label": "coil.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM2/lock/in",
+      "part": "KM2/lock",
+      "label": "lock.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM2/lock/out",
+      "part": "KM2/lock",
+      "label": "lock.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/Y1/in",
+      "part": "PLC/Y1",
+      "label": "Y1.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/Y1/out",
+      "part": "PLC/Y1",
+      "label": "Y1.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM2/coil/in",
+      "part": "KM2/coil",
+      "label": "coil.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM2/coil/out",
+      "part": "KM2/coil",
+      "label": "coil.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM1/lock/in",
+      "part": "KM1/lock",
+      "label": "lock.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KM1/lock/out",
+      "part": "KM1/lock",
+      "label": "lock.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    }
+  ],
+  "nets": [
+    {
+      "id": "supply.L1",
+      "sheet": "main"
+    },
+    {
+      "id": "m1.branch.L1",
+      "sheet": "main"
+    },
+    {
+      "id": "branch.L1",
+      "sheet": "main"
+    },
+    {
+      "id": "brake_r.L1",
+      "sheet": "main"
+    },
+    {
+      "id": "motor.L1",
+      "sheet": "main"
+    },
+    {
+      "id": "supply.L2",
+      "sheet": "main"
+    },
+    {
+      "id": "m1.branch.L2",
+      "sheet": "main"
+    },
+    {
+      "id": "branch.L2",
+      "sheet": "main"
+    },
+    {
+      "id": "brake_r.L2",
+      "sheet": "main"
+    },
+    {
+      "id": "motor.L2",
+      "sheet": "main"
+    },
+    {
+      "id": "supply.L3",
+      "sheet": "main"
+    },
+    {
+      "id": "m1.branch.L3",
+      "sheet": "main"
+    },
+    {
+      "id": "branch.L3",
+      "sheet": "main"
+    },
+    {
+      "id": "brake_r.L3",
+      "sheet": "main"
+    },
+    {
+      "id": "motor.L3",
+      "sheet": "main"
+    },
+    {
+      "id": "load.1",
+      "sheet": "main"
+    },
+    {
+      "id": "load.2",
+      "sheet": "main"
+    },
+    {
+      "id": "load.3",
+      "sheet": "main"
+    },
+    {
+      "id": "PE",
+      "sheet": "main"
+    },
+    {
+      "id": "di.X0",
+      "sheet": "control"
+    },
+    {
+      "id": "di.X1",
+      "sheet": "control"
+    },
+    {
+      "id": "di.X2",
+      "sheet": "control"
+    },
+    {
+      "id": "di.X3",
+      "sheet": "control"
+    },
+    {
+      "id": "di.X4",
+      "sheet": "control"
+    },
+    {
+      "id": "di.X5",
+      "sheet": "control"
+    },
+    {
+      "id": "di.feed",
+      "sheet": "control"
+    },
+    {
+      "id": "control.feed",
+      "sheet": "control"
+    },
+    {
+      "id": "control.stop",
+      "sheet": "control"
+    },
+    {
+      "id": "permit.Y0.0",
+      "sheet": "control"
+    },
+    {
+      "id": "command.Y0",
+      "sheet": "control"
+    },
+    {
+      "id": "permit.Y1.0",
+      "sheet": "control"
+    },
+    {
+      "id": "command.Y1",
+      "sheet": "control"
+    },
+    {
+      "id": "control.permit",
+      "sheet": "control"
+    },
+    {
+      "id": "control.return",
+      "sheet": "control"
+    }
+  ],
+  "wires": [
+    {
+      "id": "supply.L1/w1",
+      "net": "supply.L1",
+      "a": "SUPPLY/L1/out",
+      "b": "QF/L1/in"
+    },
+    {
+      "id": "m1.branch.L1/w1",
+      "net": "m1.branch.L1",
+      "a": "QF1/L1/out",
+      "b": "KM1/L1/in"
+    },
+    {
+      "id": "m1.branch.L1/w2",
+      "net": "m1.branch.L1",
+      "a": "QF1/L1/out",
+      "b": "KM2/L1/in"
+    },
+    {
+      "id": "branch.L1/w1",
+      "net": "branch.L1",
+      "a": "QF/L1/out",
+      "b": "QF1/L1/in"
+    },
+    {
+      "id": "brake_r.L1/w1",
+      "net": "brake_r.L1",
+      "a": "KM2/L1/out",
+      "b": "R/L1/in"
+    },
+    {
+      "id": "motor.L1/w1",
+      "net": "motor.L1",
+      "a": "FR/L1/out",
+      "b": "M1/U/in"
+    },
+    {
+      "id": "supply.L2/w1",
+      "net": "supply.L2",
+      "a": "SUPPLY/L2/out",
+      "b": "QF/L2/in"
+    },
+    {
+      "id": "m1.branch.L2/w1",
+      "net": "m1.branch.L2",
+      "a": "QF1/L2/out",
+      "b": "KM1/L2/in"
+    },
+    {
+      "id": "m1.branch.L2/w2",
+      "net": "m1.branch.L2",
+      "a": "QF1/L2/out",
+      "b": "KM2/L2/in"
+    },
+    {
+      "id": "branch.L2/w1",
+      "net": "branch.L2",
+      "a": "QF/L2/out",
+      "b": "QF1/L2/in"
+    },
+    {
+      "id": "brake_r.L2/w1",
+      "net": "brake_r.L2",
+      "a": "KM2/L2/out",
+      "b": "R/L2/in"
+    },
+    {
+      "id": "motor.L2/w1",
+      "net": "motor.L2",
+      "a": "FR/L2/out",
+      "b": "M1/V/in"
+    },
+    {
+      "id": "supply.L3/w1",
+      "net": "supply.L3",
+      "a": "SUPPLY/L3/out",
+      "b": "QF/L3/in"
+    },
+    {
+      "id": "m1.branch.L3/w1",
+      "net": "m1.branch.L3",
+      "a": "QF1/L3/out",
+      "b": "KM1/L3/in"
+    },
+    {
+      "id": "m1.branch.L3/w2",
+      "net": "m1.branch.L3",
+      "a": "QF1/L3/out",
+      "b": "KM2/L3/in"
+    },
+    {
+      "id": "branch.L3/w1",
+      "net": "branch.L3",
+      "a": "QF/L3/out",
+      "b": "QF1/L3/in"
+    },
+    {
+      "id": "brake_r.L3/w1",
+      "net": "brake_r.L3",
+      "a": "KM2/L3/out",
+      "b": "R/L3/in"
+    },
+    {
+      "id": "motor.L3/w1",
+      "net": "motor.L3",
+      "a": "FR/L3/out",
+      "b": "M1/W/in"
+    },
+    {
+      "id": "load.1/w1",
+      "net": "load.1",
+      "a": "FR/L1/in",
+      "b": "KM1/L1/out"
+    },
+    {
+      "id": "load.1/w2",
+      "net": "load.1",
+      "a": "FR/L1/in",
+      "b": "R/L3/out"
+    },
+    {
+      "id": "load.2/w1",
+      "net": "load.2",
+      "a": "FR/L2/in",
+      "b": "KM1/L2/out"
+    },
+    {
+      "id": "load.2/w2",
+      "net": "load.2",
+      "a": "FR/L2/in",
+      "b": "R/L2/out"
+    },
+    {
+      "id": "load.3/w1",
+      "net": "load.3",
+      "a": "FR/L3/in",
+      "b": "KM1/L3/out"
+    },
+    {
+      "id": "load.3/w2",
+      "net": "load.3",
+      "a": "FR/L3/in",
+      "b": "R/L1/out"
+    },
+    {
+      "id": "PE/w1",
+      "net": "PE",
+      "a": "SUPPLY/PE/out",
+      "b": "M1/frame/PE"
+    },
+    {
+      "id": "di.X0/w1",
+      "net": "di.X0",
+      "a": "POWER/feedback/out",
+      "b": "PLC/X0/signal"
+    },
+    {
+      "id": "di.X1/w1",
+      "net": "di.X1",
+      "a": "SB0/feedback/out",
+      "b": "PLC/X1/signal"
+    },
+    {
+      "id": "di.X2/w1",
+      "net": "di.X2",
+      "a": "FR/feedback/out",
+      "b": "PLC/X2/signal"
+    },
+    {
+      "id": "di.X3/w1",
+      "net": "di.X3",
+      "a": "SB1/feedback/out",
+      "b": "PLC/X3/signal"
+    },
+    {
+      "id": "di.X4/w1",
+      "net": "di.X4",
+      "a": "SB2/feedback/out",
+      "b": "PLC/X4/signal"
+    },
+    {
+      "id": "di.X5/w1",
+      "net": "di.X5",
+      "a": "KS/feedback/out",
+      "b": "PLC/X5/signal"
+    },
+    {
+      "id": "di.feed/w1",
+      "net": "di.feed",
+      "a": "INPUT_SUPPLY/feed/out",
+      "b": "POWER/feedback/in"
+    },
+    {
+      "id": "di.feed/w2",
+      "net": "di.feed",
+      "a": "INPUT_SUPPLY/feed/out",
+      "b": "SB0/feedback/in"
+    },
+    {
+      "id": "di.feed/w3",
+      "net": "di.feed",
+      "a": "INPUT_SUPPLY/feed/out",
+      "b": "FR/feedback/in"
+    },
+    {
+      "id": "di.feed/w4",
+      "net": "di.feed",
+      "a": "INPUT_SUPPLY/feed/out",
+      "b": "SB1/feedback/in"
+    },
+    {
+      "id": "di.feed/w5",
+      "net": "di.feed",
+      "a": "INPUT_SUPPLY/feed/out",
+      "b": "SB2/feedback/in"
+    },
+    {
+      "id": "di.feed/w6",
+      "net": "di.feed",
+      "a": "INPUT_SUPPLY/feed/out",
+      "b": "KS/feedback/in"
+    },
+    {
+      "id": "control.feed/w1",
+      "net": "control.feed",
+      "a": "CONTROL/feed/out",
+      "b": "SB0/stop/in"
+    },
+    {
+      "id": "control.stop/w1",
+      "net": "control.stop",
+      "a": "SB0/stop/out",
+      "b": "FR/trip/in"
+    },
+    {
+      "id": "permit.Y0.0/w1",
+      "net": "permit.Y0.0",
+      "a": "PLC/Y0/out",
+      "b": "KM2/lock/in"
+    },
+    {
+      "id": "command.Y0/w1",
+      "net": "command.Y0",
+      "a": "KM2/lock/out",
+      "b": "KM1/coil/in"
+    },
+    {
+      "id": "permit.Y1.0/w1",
+      "net": "permit.Y1.0",
+      "a": "PLC/Y1/out",
+      "b": "KM1/lock/in"
+    },
+    {
+      "id": "command.Y1/w1",
+      "net": "command.Y1",
+      "a": "KM1/lock/out",
+      "b": "KM2/coil/in"
+    },
+    {
+      "id": "control.permit/w1",
+      "net": "control.permit",
+      "a": "FR/trip/out",
+      "b": "PLC/Y0/in"
+    },
+    {
+      "id": "control.permit/w2",
+      "net": "control.permit",
+      "a": "FR/trip/out",
+      "b": "PLC/Y1/in"
+    },
+    {
+      "id": "control.return/w1",
+      "net": "control.return",
+      "a": "CONTROL/return/in",
+      "b": "KM1/coil/out"
+    },
+    {
+      "id": "control.return/w2",
+      "net": "control.return",
+      "a": "CONTROL/return/in",
+      "b": "KM2/coil/out"
+    }
+  ],
+  "bindings": [
+    {
+      "id": "bind.X0",
+      "device": "POWER",
+      "part": "POWER/feedback",
+      "interface": "PLC/X0",
+      "signal": "POWER",
+      "address": "X0",
+      "direction": "输入"
+    },
+    {
+      "id": "bind.X1",
+      "device": "SB0",
+      "part": "SB0/feedback",
+      "interface": "PLC/X1",
+      "signal": "SB0",
+      "address": "X1",
+      "direction": "输入"
+    },
+    {
+      "id": "bind.X2",
+      "device": "FR",
+      "part": "FR/feedback",
+      "interface": "PLC/X2",
+      "signal": "FR",
+      "address": "X2",
+      "direction": "输入"
+    },
+    {
+      "id": "bind.X3",
+      "device": "SB1",
+      "part": "SB1/feedback",
+      "interface": "PLC/X3",
+      "signal": "SB1",
+      "address": "X3",
+      "direction": "输入"
+    },
+    {
+      "id": "bind.X4",
+      "device": "SB2",
+      "part": "SB2/feedback",
+      "interface": "PLC/X4",
+      "signal": "SB2",
+      "address": "X4",
+      "direction": "输入"
+    },
+    {
+      "id": "bind.X5",
+      "device": "KS",
+      "part": "KS/feedback",
+      "interface": "PLC/X5",
+      "signal": "KS",
+      "address": "X5",
+      "direction": "输入"
+    },
+    {
+      "id": "bind.Y0",
+      "device": "KM1",
+      "part": "KM1/coil",
+      "interface": "PLC/Y0",
+      "signal": "KM1",
+      "address": "Y0",
+      "direction": "输出"
+    },
+    {
+      "id": "bind.Y1",
+      "device": "KM2",
+      "part": "KM2/coil",
+      "interface": "PLC/Y1",
+      "signal": "KM2",
+      "address": "Y1",
+      "direction": "输出"
+    }
+  ],
+  "interlocks": [
+    {
+      "id": "lock.KM1.KM2",
+      "coil": "KM1/coil",
+      "contact": "KM2/lock",
+      "peer": "KM2/coil",
+      "accessory": "MI"
+    },
+    {
+      "id": "lock.KM2.KM1",
+      "coil": "KM2/coil",
+      "contact": "KM1/lock",
+      "peer": "KM1/coil",
+      "accessory": "MI"
+    }
+  ],
+  "spec": {
+    "name": "single_motor_speed_plug_braking",
+    "sha256": "bf9b4d90e2755ca94b4edbbde51da251395f7bc4cef961a6f26a359ae7b91288",
+    "inputs": [
+      "POWER",
+      "SB0",
+      "FR",
+      "SB1",
+      "SB2",
+      "KS"
+    ],
+    "outputs": [
+      "KM1",
+      "KM2"
+    ],
+    "topology": "plug_braking_resistor"
+  },
+  "basis": "由 Stage 3 验证规格 single_motor_speed_plug_braking 自动综合；功能端子标识待工程核对",
+  "pending": [
+    "按现场条件复核目录候选、短路分断、保护配合和电缆载流量及压降",
+    "核对控制电源 AC/DC 等级、厂家端子标号与现场接线工艺",
+    "按电机转子惯量与制动频次核定三相限流制动电阻 R 的阻值与短时热容量",
+    "核对速度继电器（KS）动作/复位转速整定值（如 120/100 r/min）及与电机转轴同轴联接方式"
+  ],
+  "braking": {
+    "mode": "unidirectional",
+    "principle": "speed",
+    "resistor": true,
+    "resistor_ohm_ref": 2.92,
+    "basis": "电机功率 15 kW（阈值 10 kW）或属于频繁制动工况，未限流全速反接冲击电流估算约 391.3 A（2 × I_start），按工程规范须串联三相限流电阻 R 限制制动电流与机械冲击。",
+    "nameplate_binding": {
+      "source": "verified_motor_pack",
+      "motor_id": "M1",
+      "power_kw": 15.0,
+      "voltage_v": 380,
+      "rated_a": 30.1,
+      "start_factor": 6.5,
+      "evidence": {
+        "file": "materials/nameplate.md",
+        "quote": "M1 车床主轴电机：15 kW / 380 V / 30.1 A，启动倍率 6.5"
+      }
+    },
+    "resistor_basis": "按相电压 219.4 V、限流至约 2.5 × In（75.25 A）作教学估算得每相约 2.92 Ω；实际阻值与短时热容量须按电机等效电路与飞轮惯量核定。",
+    "resistor_source": "verified_motor_nameplate"
+  },
+  "braking_eval": {
+    "args": {
+      "power_kw": 15.0,
+      "voltage_v": 380,
+      "current_a": 30.1,
+      "efficiency": null,
+      "cos_phi": null,
+      "start_factor": 6.5,
+      "bidirectional": false,
+      "control_principle": "speed",
+      "duty": "normal",
+      "resistor_preference": "auto"
+    },
+    "result": {
+      "power_kw": 15.0,
+      "voltage_v": 380,
+      "rated_a": 30.1,
+      "rated_basis": "采用适用工况铭牌线电流",
+      "start_factor": 6.5,
+      "start_current_a": 195.65,
+      "unresisted_plug_current_a": 391.3,
+      "auto_need_resistor": true,
+      "use_resistor": true,
+      "decision_basis": "电机功率 15 kW（阈值 10 kW）或属于频繁制动工况，未限流全速反接冲击电流估算约 391.3 A（2 × I_start），按工程规范须串联三相限流电阻 R 限制制动电流与机械冲击。",
+      "resistor_reference": {
+        "target_braking_current_a": 75.25,
+        "reference_ohm_per_phase": 2.92,
+        "basis": "按相电压 219.4 V、限流至约 2.5 × In（75.25 A）作教学估算得每相约 2.92 Ω；实际阻值与短时热容量须按电机等效电路与飞轮惯量核定。"
+      },
+      "bidirectional": false,
+      "control_principle": "speed",
+      "duty": "normal",
+      "recommended_topology": "plug_braking_resistor",
+      "recommended_inputs": [
+        "POWER",
+        "SB0",
+        "FR",
+        "SB1",
+        "SB2",
+        "KS"
+      ],
+      "recommended_outputs": [
+        "KM1",
+        "KM2"
+      ],
+      "contactor_roles": {
+        "KM1": "正向运行接触器",
+        "KM2": "反接制动接触器（支路串联三相限流电阻 R，仅用于制动）"
+      },
+      "braking_config": {
+        "mode": "unidirectional",
+        "principle": "speed",
+        "resistor": true,
+        "resistor_ohm_ref": 2.92,
+        "basis": "电机功率 15 kW（阈值 10 kW）或属于频繁制动工况，未限流全速反接冲击电流估算约 391.3 A（2 × I_start），按工程规范须串联三相限流电阻 R 限制制动电流与机械冲击。"
+      },
+      "warnings": []
+    },
+    "nameplate_binding": {
+      "source": "verified_motor_pack",
+      "motor_id": "M1",
+      "power_kw": 15.0,
+      "voltage_v": 380,
+      "rated_a": 30.1,
+      "start_factor": 6.5,
+      "evidence": {
+        "file": "materials/nameplate.md",
+        "quote": "M1 车床主轴电机：15 kW / 380 V / 30.1 A，启动倍率 6.5"
+      }
+    }
+  },
+  "sizing": {
+    "I_bus_cont": 30.1,
+    "max_concurrent_motors": 1,
+    "continuous_witness": {
+      "state": "RUN",
+      "motors": [
+        "M1"
+      ]
+    },
+    "I_peak": 195.65,
+    "peak_witness": {
+      "from_state": "IDLE",
+      "to_state": "RUN",
+      "transition": "start_run",
+      "inputs": [
+        "FR",
+        "POWER",
+        "SB0",
+        "SB1"
+      ],
+      "new_motors": [
+        "M1"
+      ],
+      "running_motors": [],
+      "current_a": 195.65
+    },
+    "reachable_nodes": 22,
+    "scanned_edges": 1248,
+    "braking_inrush": {
+      "regime": "resisted_plug_braking",
+      "resistor": true,
+      "resistor_ohm_ref": 2.92,
+      "braking_outputs": [
+        "KM2"
+      ],
+      "witness": {
+        "from_state": "BRAKE_DEAD",
+        "to_state": "BRAKE",
+        "transition": "dead_to_brake",
+        "inputs": [
+          "FR",
+          "KS",
+          "POWER",
+          "SB0"
+        ]
+      },
+      "normal_start_current_a": 195.65,
+      "requires_separate_verification": true,
+      "basis": "普通冷启动工况（转差率 s = 1）按额定电流 × 启动倍率得 195.65 A；反接制动工况投入瞬间转差率接近 s ≈ 2，本方案串入三相限流电阻 R（教学参考约 2.92 Ω/相）以限制制动电流。实际制动电流峰值取决于串联电阻阻值、灭弧死区后残余转速与电机定转子阻抗，不得将反接制动混同为普通冷启动，也不得用单一通用倍数替代核算。",
+      "boundary": "适用边界：仅适用于单台三相异步电动机经灭弧死区后串电阻反接制动；总开关瞬时脱扣整定、接触器 AC-4 接通/分断能力、电阻短时热容量及电源电压跌落须按电机等效电路、飞轮惯量、制动频次与厂家保护曲线另行核定（待核）。"
+    },
+    "I_calc": 37.625,
+    "main_breaker": {
+      "model": "NSX100F TM40D",
+      "rated_a": 40,
+      "reference_magnetic_a": 400,
+      "spec": "NSX100F TM40D（目录候选）",
+      "basis": "持续热校验 ≥ 37.625 A，教学瞬时阈值约 10 × In 且高于普通冷启动尖峰 195.65 A（不含反接制动 s ≈ 2 冲击工况，反接制动瞬动整定与 AC-4 配合须另行独立核定）。https://download.se.com/files?filename=Catalog&p_Doc_Ref=LVPED221001EN"
+    },
+    "main_wire": {
+      "cross_section_mm2": 10,
+      "reference_ampacity_a": 46,
+      "spec": "铜芯 10 mm²（教学参考）",
+      "basis": "按 37.625 A 查教学载流量表。敷设方式、温度与压降待现场复核。"
+    },
+    "branches": [
+      {
+        "power_kw": 15.0,
+        "voltage_v": 380,
+        "current_a": 30.1,
+        "efficiency": null,
+        "cos_phi": null,
+        "id": "M1",
+        "outputs": [
+          "KM1",
+          "KM2"
+        ],
+        "rated_a": 30.1,
+        "rated_basis": "采用适用工况铭牌线电流",
+        "start_factor": 6.5,
+        "evidence": {
+          "file": "materials/nameplate.md",
+          "quote": "M1 车床主轴电机：15 kW / 380 V / 30.1 A，启动倍率 6.5"
+        },
+        "design_current_a": 37.625,
+        "contactor": {
+          "spec": "LC1D32 系列，AC-3；线圈后缀按控制电源核定",
+          "basis": "https://download.se.com/files?p_Doc_Ref=ZXPTESYSMOTOR"
+        },
+        "overload": {
+          "spec": "LRD32，23–32 A / LRD340，30–40 A；候选待核",
+          "basis": "https://download.se.com/files?filename=Catalog&p_Doc_Ref=MKTED210011EN、https://download.se.com/files?filename=Catalog&p_Doc_Ref=MKTED210011EN；排序仅用于展示，实际安装、整定及配合待核"
+        },
+        "breaker": {
+          "model": "GV2ME32",
+          "spec": "GV2ME32，整定范围 24–32 A",
+          "basis": "以铭牌或估算的额定电流 30.1 A 核对整定范围。分断能力与厂家配合表待现场核定。https://productinfo.se.com/8536db0901_motorcontrolsolutions_db/viewer?docidentity=GroupMotorInstallations-0C5D41EF&extension=xml&lang=en&manualidentity=DocumentTypeProductCategoryRangeNam-0C59FEDE"
+        },
+        "wire": {
+          "cross_section_mm2": 10,
+          "reference_ampacity_a": 46,
+          "spec": "铜芯 10 mm²（教学参考）",
+          "basis": "按 37.625 A 查教学载流量表。敷设方式、温度与压降待现场复核。"
+        }
+      }
+    ],
+    "assumptions": [
+      "同母排、三相线电压一致。已运行电机按额定电流计。",
+      "逐扫描计入新启动电机的冲击。星形首态按直接启动冲击的三分之一作教学估算。",
+      "现场的启动持续时间、多个启动过程重叠和实际保护动作曲线另行复核。",
+      "反接制动工况（s ≈ 2）已与普通冷启动（s = 1）区分列示，未将反接制动等同于普通启动，也未以单一通用倍数替代保护与 AC-4 独立核算。"
+    ]
+  }
+}

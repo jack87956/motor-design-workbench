@@ -1,0 +1,972 @@
+{
+  "passed": true,
+  "rounds_used": 2,
+  "max_rounds": 4,
+  "pack_id": "pack_dual_motor_seq_v1",
+  "pack_sha256": "153d8de331372c76800121ba1c990e9f939c1ed9ec6d946ad79d6638fd955b3e",
+  "final_spec_sha256": "b7cb8bcb3f6230a6149d10165f5075f719150ebdf06ab8239f0a43dfe8776e69",
+  "final_spec": {
+    "schema_version": 1,
+    "name": "dual_motor_sequential_start_stop_interlock",
+    "description": "双电机顺序启停控制：主机KM1先启动，经T_SEQ>=5000ms延时后自动投入辅机KM2；故障/急停/失电立即全停且禁止自动重启；双机运行时SB3被忽略，须先SB2停KM2再SB3停KM1。",
+    "inputs": [
+      {
+        "id": "POWER",
+        "label": "控制电源健康"
+      },
+      {
+        "id": "SB0",
+        "label": "总急停常闭健康"
+      },
+      {
+        "id": "FR1",
+        "label": "M1热继电器健康"
+      },
+      {
+        "id": "FR2",
+        "label": "M2热继电器健康"
+      },
+      {
+        "id": "SB1",
+        "label": "M1启动按钮"
+      },
+      {
+        "id": "SB2",
+        "label": "M2停止按钮"
+      },
+      {
+        "id": "SB3",
+        "label": "M1停止按钮"
+      }
+    ],
+    "outputs": [
+      "KM1",
+      "KM2"
+    ],
+    "timers": [
+      {
+        "id": "T_SEQ",
+        "preset_ms": 5000,
+        "description": "主机KM1吸合后至辅机KM2投入的顺序延时联锁定时，至少5000ms"
+      }
+    ],
+    "states": [
+      {
+        "id": "STOP",
+        "outputs": [],
+        "active_timers": []
+      },
+      {
+        "id": "M1_RUN",
+        "outputs": [
+          "KM1"
+        ],
+        "active_timers": [
+          "T_SEQ"
+        ]
+      },
+      {
+        "id": "M1_ONLY",
+        "outputs": [
+          "KM1"
+        ],
+        "active_timers": []
+      },
+      {
+        "id": "DUAL",
+        "outputs": [
+          "KM1",
+          "KM2"
+        ],
+        "active_timers": []
+      }
+    ],
+    "initial_state": "STOP",
+    "transitions": [
+      {
+        "id": "TR_FAULT_STOP",
+        "from": "*",
+        "to": "STOP",
+        "priority": 0,
+        "reset_timers": [
+          "T_SEQ"
+        ],
+        "guard": {
+          "any_false": [
+            "POWER",
+            "SB0",
+            "FR1",
+            "FR2"
+          ]
+        }
+      },
+      {
+        "id": "TR_START_M1",
+        "from": "STOP",
+        "to": "M1_RUN",
+        "priority": 10,
+        "reset_timers": [
+          "T_SEQ"
+        ],
+        "guard": {
+          "all_true": [
+            "POWER",
+            "SB0",
+            "FR1",
+            "FR2",
+            "SB1"
+          ],
+          "all_false": [
+            "SB3"
+          ],
+          "rising": [
+            "SB1"
+          ],
+          "prev_all_true": [
+            "POWER",
+            "SB0",
+            "FR1",
+            "FR2"
+          ]
+        }
+      },
+      {
+        "id": "TR_M1_RUN_TO_DUAL",
+        "from": "M1_RUN",
+        "to": "DUAL",
+        "priority": 10,
+        "reset_timers": [],
+        "guard": {
+          "all_true": [
+            "POWER",
+            "SB0",
+            "FR1",
+            "FR2"
+          ],
+          "timers_done": [
+            "T_SEQ"
+          ]
+        }
+      },
+      {
+        "id": "TR_M1_RUN_STOP_BY_SB3",
+        "from": "M1_RUN",
+        "to": "STOP",
+        "priority": 10,
+        "reset_timers": [
+          "T_SEQ"
+        ],
+        "guard": {
+          "all_true": [
+            "SB3"
+          ],
+          "all_false": [
+            "SB2"
+          ]
+        }
+      },
+      {
+        "id": "TR_DUAL_STOP_M2",
+        "from": "DUAL",
+        "to": "M1_ONLY",
+        "priority": 10,
+        "reset_timers": [],
+        "guard": {
+          "all_true": [
+            "SB2"
+          ]
+        }
+      },
+      {
+        "id": "TR_M1_ONLY_STOP",
+        "from": "M1_ONLY",
+        "to": "STOP",
+        "priority": 10,
+        "reset_timers": [],
+        "guard": {
+          "all_true": [
+            "SB3"
+          ],
+          "all_false": [
+            "SB2"
+          ]
+        }
+      }
+    ]
+  },
+  "final_report": {
+    "passed": true,
+    "status": "pass",
+    "reason_codes": [],
+    "schema_errors": [],
+    "interface_errors": [],
+    "property_results": [
+      {
+        "id": "P_SAFE_KM2_REQUIRES_KM1",
+        "kind": "safety",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "所有可达状态与转移均满足安全不变式"
+      },
+      {
+        "id": "P_SAFE_HEALTH",
+        "kind": "safety",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "所有可达状态与转移均满足安全不变式"
+      },
+      {
+        "id": "P_REACH_KM1_ONLY",
+        "kind": "reachability",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "在合法输入约束下经 2 步可达",
+        "witness": [
+          {
+            "step": 0,
+            "from_state": "STOP",
+            "to_state": "STOP",
+            "inputs": [
+              "FR1",
+              "FR2",
+              "POWER",
+              "SB0"
+            ],
+            "expired_timers": [],
+            "transition": null,
+            "outputs": [],
+            "timers": {
+              "T_SEQ": "idle"
+            }
+          },
+          {
+            "step": 1,
+            "from_state": "STOP",
+            "to_state": "M1_RUN",
+            "inputs": [
+              "FR1",
+              "FR2",
+              "POWER",
+              "SB0",
+              "SB1"
+            ],
+            "expired_timers": [],
+            "transition": "TR_START_M1",
+            "outputs": [
+              "KM1"
+            ],
+            "timers": {
+              "T_SEQ": "running"
+            }
+          }
+        ]
+      },
+      {
+        "id": "P_REACH_BOTH",
+        "kind": "reachability",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "在合法输入约束下经 3 步可达",
+        "witness": [
+          {
+            "step": 0,
+            "from_state": "STOP",
+            "to_state": "STOP",
+            "inputs": [
+              "FR1",
+              "FR2",
+              "POWER",
+              "SB0"
+            ],
+            "expired_timers": [],
+            "transition": null,
+            "outputs": [],
+            "timers": {
+              "T_SEQ": "idle"
+            }
+          },
+          {
+            "step": 1,
+            "from_state": "STOP",
+            "to_state": "M1_RUN",
+            "inputs": [
+              "FR1",
+              "FR2",
+              "POWER",
+              "SB0",
+              "SB1"
+            ],
+            "expired_timers": [],
+            "transition": "TR_START_M1",
+            "outputs": [
+              "KM1"
+            ],
+            "timers": {
+              "T_SEQ": "running"
+            }
+          },
+          {
+            "step": 2,
+            "from_state": "M1_RUN",
+            "to_state": "DUAL",
+            "inputs": [
+              "FR1",
+              "FR2",
+              "POWER",
+              "SB0"
+            ],
+            "expired_timers": [
+              "T_SEQ"
+            ],
+            "transition": "TR_M1_RUN_TO_DUAL",
+            "outputs": [
+              "KM1",
+              "KM2"
+            ],
+            "timers": {
+              "T_SEQ": "idle"
+            }
+          }
+        ]
+      },
+      {
+        "id": "P_RESP_SEQ_START",
+        "kind": "response",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "在环境假设与定时器公平进展下，全部 1 条触发入口均必然到达目标"
+      },
+      {
+        "id": "P_RESP_BLOCK_M1_STOP_WHILE_M2_ON",
+        "kind": "response",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "已检查 2 条触发转移，单步功能响应全部满足"
+      },
+      {
+        "id": "P_RESP_STOP_M2_THEN_M1",
+        "kind": "response",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "在环境假设与定时器公平进展下，全部 4 条触发入口均必然到达目标"
+      },
+      {
+        "id": "P_RESP_ESTOP",
+        "kind": "response",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "已检查 384 条触发转移，单步功能响应全部满足"
+      },
+      {
+        "id": "P_RESP_FR2_TRIPS_ALL",
+        "kind": "response",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "已检查 96 条触发转移，单步功能响应全部满足"
+      },
+      {
+        "id": "P_RESP_NO_AUTORESTART",
+        "kind": "response",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "已检查 60 条触发转移，单步功能响应全部满足"
+      },
+      {
+        "id": "P_TIME_SEQ_5000MS",
+        "kind": "timing",
+        "passed": true,
+        "reason_code": "ok",
+        "observed_min_ms": 5000.0,
+        "required_min_ms": 5000.0,
+        "message": "所有可达路径最小可保证时间间隔为 5000 ms >= 5000 ms"
+      }
+    ],
+    "requirement_coverage": [
+      {
+        "id": "REQ-DM-SAFE-01",
+        "criticality": "safety",
+        "quote": "辅机 M2（KM2）严禁在主机 M1（KM1）未运行时单独吸合。",
+        "property_ids": [
+          "P_SAFE_KM2_REQUIRES_KM1"
+        ],
+        "status": "pass",
+        "reason": "全部映射性质验证通过"
+      },
+      {
+        "id": "REQ-DM-SAFE-02",
+        "criticality": "safety",
+        "quote": "控制电源失电、总急停 SB0 动作、或任一电机过载（FR1=0 或 FR2=0）时，必须立即同时停止 KM1 与 KM2；复位后禁止自动重启。",
+        "property_ids": [
+          "P_SAFE_HEALTH",
+          "P_RESP_ESTOP",
+          "P_RESP_FR2_TRIPS_ALL",
+          "P_RESP_NO_AUTORESTART"
+        ],
+        "status": "pass",
+        "reason": "全部映射性质验证通过"
+      },
+      {
+        "id": "REQ-DM-SAFE-03",
+        "criticality": "safety",
+        "quote": "正常逆序停机联锁：当辅机 KM2 仍在运行时，按下 M1 停止按钮 SB3 禁止直接停止主机 KM1；必须先由 SB2 停止 KM2 后，再按 SB3 才允许停止 KM1。",
+        "property_ids": [
+          "P_RESP_BLOCK_M1_STOP_WHILE_M2_ON",
+          "P_RESP_STOP_M2_THEN_M1"
+        ],
+        "status": "pass",
+        "reason": "全部映射性质验证通过"
+      },
+      {
+        "id": "REQ-DM-TIME-01",
+        "criticality": "timing",
+        "quote": "主机 KM1 吸合后，必须经过至少 5000 ms 的延时联锁定时，才允许投入辅机 KM2。",
+        "property_ids": [
+          "P_TIME_SEQ_5000MS"
+        ],
+        "status": "pass",
+        "reason": "全部映射性质验证通过"
+      },
+      {
+        "id": "REQ-DM-FUNC-01",
+        "criticality": "functional",
+        "quote": "在满足环境约束的合法输入下，按下启动按钮 SB1 后系统依次投入 KM1 与 KM2，且单机 KM1 态与双机联锁态均可到达。",
+        "property_ids": [
+          "P_REACH_KM1_ONLY",
+          "P_REACH_BOTH",
+          "P_RESP_SEQ_START"
+        ],
+        "status": "pass",
+        "reason": "全部映射性质验证通过"
+      }
+    ],
+    "pack_sha256": "153d8de331372c76800121ba1c990e9f939c1ed9ec6d946ad79d6638fd955b3e",
+    "spec_sha256": "b7cb8bcb3f6230a6149d10165f5075f719150ebdf06ab8239f0a43dfe8776e69",
+    "stats": {
+      "reachable_nodes": 38,
+      "legal_inputs": 96,
+      "properties_checked": 11,
+      "requirements_total": 5,
+      "requirements_passed": 5
+    }
+  },
+  "audit_trail": [
+    {
+      "round": 1,
+      "spec_sha256": "b68075b7f018c02257ba47e24f9cbaeb9f6a66ad4e56691a701a175783e92bbc",
+      "pack_sha256": "153d8de331372c76800121ba1c990e9f939c1ed9ec6d946ad79d6638fd955b3e",
+      "pack_tamper_attempt": false,
+      "passed": false,
+      "reason_codes": [
+        "response_violation",
+        "timing_min_delay_violated"
+      ],
+      "diff_from_prev": "(initial candidate)",
+      "candidate_spec": {
+        "schema_version": 1,
+        "name": "dual_motor_sequential_start_stop_interlock",
+        "description": "双电机顺序启停控制：主机KM1先启动，经T_SEQ>=5000ms延时后自动投入辅机KM2；故障/急停/失电立即全停且禁止自动重启；双机运行时SB3被忽略，须先SB2停KM2再SB3停KM1。",
+        "inputs": [
+          {
+            "id": "POWER",
+            "label": "控制电源健康"
+          },
+          {
+            "id": "SB0",
+            "label": "总急停常闭健康"
+          },
+          {
+            "id": "FR1",
+            "label": "M1热继电器健康"
+          },
+          {
+            "id": "FR2",
+            "label": "M2热继电器健康"
+          },
+          {
+            "id": "SB1",
+            "label": "M1启动按钮"
+          },
+          {
+            "id": "SB2",
+            "label": "M2停止按钮"
+          },
+          {
+            "id": "SB3",
+            "label": "M1停止按钮"
+          }
+        ],
+        "outputs": [
+          "KM1",
+          "KM2"
+        ],
+        "timers": [
+          {
+            "id": "T_SEQ",
+            "preset_ms": 0,
+            "description": "主机KM1吸合后至辅机KM2投入的顺序延时联锁定时，至少5000ms"
+          }
+        ],
+        "states": [
+          {
+            "id": "STOP",
+            "outputs": [],
+            "active_timers": []
+          },
+          {
+            "id": "M1_RUN",
+            "outputs": [
+              "KM1"
+            ],
+            "active_timers": [
+              "T_SEQ"
+            ]
+          },
+          {
+            "id": "M1_ONLY",
+            "outputs": [
+              "KM1"
+            ],
+            "active_timers": []
+          },
+          {
+            "id": "DUAL",
+            "outputs": [
+              "KM1",
+              "KM2"
+            ],
+            "active_timers": []
+          }
+        ],
+        "initial_state": "STOP",
+        "transitions": [
+          {
+            "id": "TR_FAULT_STOP",
+            "from": "*",
+            "to": "STOP",
+            "priority": 0,
+            "reset_timers": [
+              "T_SEQ"
+            ],
+            "guard": {
+              "any_false": [
+                "POWER",
+                "SB0",
+                "FR1",
+                "FR2"
+              ]
+            }
+          },
+          {
+            "id": "TR_START_M1",
+            "from": "STOP",
+            "to": "M1_RUN",
+            "priority": 10,
+            "reset_timers": [
+              "T_SEQ"
+            ],
+            "guard": {
+              "all_true": [
+                "POWER",
+                "SB0",
+                "FR1",
+                "FR2",
+                "SB1"
+              ],
+              "all_false": [
+                "SB3"
+              ],
+              "rising": []
+            }
+          },
+          {
+            "id": "TR_M1_RUN_TO_DUAL",
+            "from": "M1_RUN",
+            "to": "DUAL",
+            "priority": 10,
+            "reset_timers": [],
+            "guard": {
+              "all_true": [
+                "POWER",
+                "SB0",
+                "FR1",
+                "FR2"
+              ],
+              "timers_done": [
+                "T_SEQ"
+              ]
+            }
+          },
+          {
+            "id": "TR_M1_RUN_STOP_BY_SB3",
+            "from": "M1_RUN",
+            "to": "STOP",
+            "priority": 10,
+            "reset_timers": [
+              "T_SEQ"
+            ],
+            "guard": {
+              "all_true": [
+                "SB3"
+              ],
+              "all_false": [
+                "SB2"
+              ]
+            }
+          },
+          {
+            "id": "TR_DUAL_STOP_M2",
+            "from": "DUAL",
+            "to": "M1_ONLY",
+            "priority": 10,
+            "reset_timers": [],
+            "guard": {
+              "all_true": [
+                "SB2"
+              ]
+            }
+          },
+          {
+            "id": "TR_M1_ONLY_STOP",
+            "from": "M1_ONLY",
+            "to": "STOP",
+            "priority": 10,
+            "reset_timers": [],
+            "guard": {
+              "all_true": [
+                "SB3"
+              ],
+              "all_false": [
+                "SB2"
+              ]
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "passed": false,
+        "reason_codes": [
+          "response_violation",
+          "timing_min_delay_violated"
+        ],
+        "schema_errors": [],
+        "interface_errors": [],
+        "failed_properties": [
+          {
+            "id": "P_RESP_NO_AUTORESTART",
+            "kind": "response",
+            "reason_code": "response_violation",
+            "message": "单步功能响应 P_RESP_NO_AUTORESTART 失败：STOP -> M1_RUN 未满足预期响应",
+            "counterexample": [
+              {
+                "step": 0,
+                "from_state": "STOP",
+                "to_state": "M1_RUN",
+                "inputs": [
+                  "FR1",
+                  "FR2",
+                  "POWER",
+                  "SB0",
+                  "SB1"
+                ],
+                "expired_timers": [],
+                "transition": "TR_START_M1",
+                "outputs": [
+                  "KM1"
+                ],
+                "timers": {
+                  "T_SEQ": "running"
+                }
+              }
+            ]
+          },
+          {
+            "id": "P_TIME_SEQ_5000MS",
+            "kind": "timing",
+            "reason_code": "timing_min_delay_violated",
+            "message": "时间约束 P_TIME_SEQ_5000MS 失败：最小可保证间隔为 0 ms，低于要求下限 5000 ms",
+            "counterexample": [
+              {
+                "step": 0,
+                "from_state": "STOP",
+                "to_state": "M1_RUN",
+                "inputs": [
+                  "FR1",
+                  "FR2",
+                  "POWER",
+                  "SB0",
+                  "SB1"
+                ],
+                "expired_timers": [],
+                "transition": "TR_START_M1",
+                "outputs": [
+                  "KM1"
+                ],
+                "timers": {
+                  "T_SEQ": "running"
+                }
+              },
+              {
+                "step": 1,
+                "from_state": "M1_RUN",
+                "to_state": "DUAL",
+                "inputs": [
+                  "FR1",
+                  "FR2",
+                  "POWER",
+                  "SB0"
+                ],
+                "expired_timers": [
+                  "T_SEQ"
+                ],
+                "transition": "TR_M1_RUN_TO_DUAL",
+                "outputs": [
+                  "KM1",
+                  "KM2"
+                ],
+                "timers": {
+                  "T_SEQ": "idle"
+                }
+              }
+            ]
+          }
+        ],
+        "failed_requirements": [
+          {
+            "id": "REQ-DM-SAFE-02",
+            "criticality": "safety",
+            "quote": "控制电源失电、总急停 SB0 动作、或任一电机过载（FR1=0 或 FR2=0）时，必须立即同时停止 KM1 与 KM2；复位后禁止自动重启。",
+            "status": "fail",
+            "reason": "以下映射性质未通过: P_RESP_NO_AUTORESTART"
+          },
+          {
+            "id": "REQ-DM-TIME-01",
+            "criticality": "timing",
+            "quote": "主机 KM1 吸合后，必须经过至少 5000 ms 的延时联锁定时，才允许投入辅机 KM2。",
+            "status": "fail",
+            "reason": "以下映射性质未通过: P_TIME_SEQ_5000MS"
+          }
+        ]
+      },
+      "stats": {
+        "reachable_nodes": 37,
+        "legal_inputs": 96,
+        "properties_checked": 11,
+        "requirements_total": 5,
+        "requirements_passed": 3
+      }
+    },
+    {
+      "round": 2,
+      "spec_sha256": "b7cb8bcb3f6230a6149d10165f5075f719150ebdf06ab8239f0a43dfe8776e69",
+      "pack_sha256": "153d8de331372c76800121ba1c990e9f939c1ed9ec6d946ad79d6638fd955b3e",
+      "pack_tamper_attempt": false,
+      "passed": true,
+      "reason_codes": [],
+      "diff_from_prev": "--- prev_spec.json\n+++ curr_spec.json\n@@ -72,7 +72,7 @@\n     {\n       \"description\": \"主机KM1吸合后至辅机KM2投入的顺序延时联锁定时，至少5000ms\",\n       \"id\": \"T_SEQ\",\n-      \"preset_ms\": 0\n+      \"preset_ms\": 5000\n     }\n   ],\n   \"transitions\": [\n@@ -106,7 +106,15 @@\n           \"FR2\",\n           \"SB1\"\n         ],\n-        \"rising\": []\n+        \"prev_all_true\": [\n+          \"POWER\",\n+          \"SB0\",\n+          \"FR1\",\n+          \"FR2\"\n+        ],\n+        \"rising\": [\n+          \"SB1\"\n+        ]\n       },\n       \"id\": \"TR_START_M1\",\n       \"priority\": 10,",
+      "candidate_spec": {
+        "schema_version": 1,
+        "name": "dual_motor_sequential_start_stop_interlock",
+        "description": "双电机顺序启停控制：主机KM1先启动，经T_SEQ>=5000ms延时后自动投入辅机KM2；故障/急停/失电立即全停且禁止自动重启；双机运行时SB3被忽略，须先SB2停KM2再SB3停KM1。",
+        "inputs": [
+          {
+            "id": "POWER",
+            "label": "控制电源健康"
+          },
+          {
+            "id": "SB0",
+            "label": "总急停常闭健康"
+          },
+          {
+            "id": "FR1",
+            "label": "M1热继电器健康"
+          },
+          {
+            "id": "FR2",
+            "label": "M2热继电器健康"
+          },
+          {
+            "id": "SB1",
+            "label": "M1启动按钮"
+          },
+          {
+            "id": "SB2",
+            "label": "M2停止按钮"
+          },
+          {
+            "id": "SB3",
+            "label": "M1停止按钮"
+          }
+        ],
+        "outputs": [
+          "KM1",
+          "KM2"
+        ],
+        "timers": [
+          {
+            "id": "T_SEQ",
+            "preset_ms": 5000,
+            "description": "主机KM1吸合后至辅机KM2投入的顺序延时联锁定时，至少5000ms"
+          }
+        ],
+        "states": [
+          {
+            "id": "STOP",
+            "outputs": [],
+            "active_timers": []
+          },
+          {
+            "id": "M1_RUN",
+            "outputs": [
+              "KM1"
+            ],
+            "active_timers": [
+              "T_SEQ"
+            ]
+          },
+          {
+            "id": "M1_ONLY",
+            "outputs": [
+              "KM1"
+            ],
+            "active_timers": []
+          },
+          {
+            "id": "DUAL",
+            "outputs": [
+              "KM1",
+              "KM2"
+            ],
+            "active_timers": []
+          }
+        ],
+        "initial_state": "STOP",
+        "transitions": [
+          {
+            "id": "TR_FAULT_STOP",
+            "from": "*",
+            "to": "STOP",
+            "priority": 0,
+            "reset_timers": [
+              "T_SEQ"
+            ],
+            "guard": {
+              "any_false": [
+                "POWER",
+                "SB0",
+                "FR1",
+                "FR2"
+              ]
+            }
+          },
+          {
+            "id": "TR_START_M1",
+            "from": "STOP",
+            "to": "M1_RUN",
+            "priority": 10,
+            "reset_timers": [
+              "T_SEQ"
+            ],
+            "guard": {
+              "all_true": [
+                "POWER",
+                "SB0",
+                "FR1",
+                "FR2",
+                "SB1"
+              ],
+              "all_false": [
+                "SB3"
+              ],
+              "rising": [
+                "SB1"
+              ],
+              "prev_all_true": [
+                "POWER",
+                "SB0",
+                "FR1",
+                "FR2"
+              ]
+            }
+          },
+          {
+            "id": "TR_M1_RUN_TO_DUAL",
+            "from": "M1_RUN",
+            "to": "DUAL",
+            "priority": 10,
+            "reset_timers": [],
+            "guard": {
+              "all_true": [
+                "POWER",
+                "SB0",
+                "FR1",
+                "FR2"
+              ],
+              "timers_done": [
+                "T_SEQ"
+              ]
+            }
+          },
+          {
+            "id": "TR_M1_RUN_STOP_BY_SB3",
+            "from": "M1_RUN",
+            "to": "STOP",
+            "priority": 10,
+            "reset_timers": [
+              "T_SEQ"
+            ],
+            "guard": {
+              "all_true": [
+                "SB3"
+              ],
+              "all_false": [
+                "SB2"
+              ]
+            }
+          },
+          {
+            "id": "TR_DUAL_STOP_M2",
+            "from": "DUAL",
+            "to": "M1_ONLY",
+            "priority": 10,
+            "reset_timers": [],
+            "guard": {
+              "all_true": [
+                "SB2"
+              ]
+            }
+          },
+          {
+            "id": "TR_M1_ONLY_STOP",
+            "from": "M1_ONLY",
+            "to": "STOP",
+            "priority": 10,
+            "reset_timers": [],
+            "guard": {
+              "all_true": [
+                "SB3"
+              ],
+              "all_false": [
+                "SB2"
+              ]
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "passed": true,
+        "reason_codes": [],
+        "schema_errors": [],
+        "interface_errors": [],
+        "failed_properties": [],
+        "failed_requirements": []
+      },
+      "stats": {
+        "reachable_nodes": 38,
+        "legal_inputs": 96,
+        "properties_checked": 11,
+        "requirements_total": 5,
+        "requirements_passed": 5
+      }
+    }
+  ]
+}

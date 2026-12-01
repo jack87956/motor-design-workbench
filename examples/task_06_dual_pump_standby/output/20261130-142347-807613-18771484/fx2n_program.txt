@@ -1,0 +1,142 @@
+; FX2N IL compiled from Stage 3 spec 'dual_pump_standby_auto_transfer' (sha256=12e559323787)
+; Inputs: POWER=X0, SB0=X1, FR1=X2, FR2=X3, SB1=X4
+; Outputs: KM1=Y0, KM2=Y1
+; Timers: T_DEAD=T0(K20=2000.0ms)
+; States: IDLE=M0, KM1_RUN=M1, DEADTIME=M2, KM2_RUN=M3
+
+; --- 1. 冷启动初始状态建立 ---
+LDI M200
+SET M0
+SET M200
+
+; --- 2. 定时器当前激活区映射（区分 IDLE 与 RUNNING/DONE）---
+LD M2
+OUT M220
+
+; --- 3. 按优先级排他评估状态转移 ---
+LD M200
+RST M201
+; T0: priority=0 from=['DEADTIME', 'KM1_RUN', 'KM2_RUN'] -> IDLE
+LDI X0
+ORI X1
+OUT M600
+LD M1
+OR M2
+OR M3
+ANI M201
+AND M600
+OUT M300
+LD M300
+SET M201
+; T1: priority=0 from=['DEADTIME', 'KM1_RUN', 'KM2_RUN'] -> IDLE
+LD M1
+OR M2
+OR M3
+ANI M201
+ANI X2
+ANI X3
+OUT M301
+LD M301
+SET M201
+; T2: priority=5 from=['KM2_RUN'] -> IDLE
+LD M3
+ANI M201
+AND X0
+AND X1
+ANI X3
+OUT M302
+LD M302
+SET M201
+; T3: priority=10 from=['KM1_RUN'] -> DEADTIME
+LD M1
+ANI M201
+AND X3
+AND X0
+AND X1
+ANI X2
+OUT M303
+LD M303
+SET M201
+; T4: priority=10 from=['DEADTIME'] -> KM2_RUN
+LD M2
+ANI M201
+AND X3
+AND X0
+AND X1
+AND T0
+OUT M304
+LD M304
+SET M201
+; T5: priority=10 from=['IDLE'] -> KM1_RUN
+LD M0
+ANI M201
+AND X2
+AND X3
+AND X0
+AND X1
+AND X4
+ANI M104
+AND M100
+AND M101
+OUT M305
+LD M305
+SET M201
+
+; --- 4. 计算下一扫描周期目标状态锁存 ---
+LD M0
+ANI M201
+OR M300
+OR M301
+OR M302
+OUT M400
+LD M1
+ANI M201
+OR M305
+OUT M401
+LD M2
+ANI M201
+OR M303
+OUT M402
+LD M3
+ANI M201
+OR M304
+OUT M403
+
+; --- 5. 更新状态寄存器与显式复位定时器 ---
+LD M400
+SET M0
+LDI M400
+RST M0
+LD M401
+SET M1
+LDI M401
+RST M1
+LD M402
+SET M2
+LDI M402
+RST M2
+LD M403
+SET M3
+LDI M403
+RST M3
+
+; --- 6. Moore 输出线圈与定时器驱动 ---
+LD M1
+OUT Y0
+LD M3
+OUT Y1
+LD M2
+OUT T0 K20
+
+; --- 7. 锁存本周期输入供下一周期边沿检测 ---
+LD X0
+OUT M100
+LD X1
+OUT M101
+LD X2
+OUT M102
+LD X3
+OUT M103
+LD X4
+OUT M104
+END

@@ -1,0 +1,17 @@
+*.py text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.pdf binary
+*.zip binary
+
+# The Stage 4 acceptance manifest hashes the archived files byte for byte.
+examples/task_06_dual_pump_standby/** -text !eol
+examples/task_07_tank_level_control/** -text !eol
+examples/task_08_cabinet_door_alarm/** -text !eol
+examples/task_09_alternating_dual_pump/** -text !eol
+examples/task_10_plug_braking/** -text !eol
+examples/task_11_reverse_plug_braking/** -text !eol
+examples/task_[1-9][0-9]_*/output/** -text !eol

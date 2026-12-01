@@ -1,0 +1,50 @@
+{
+  "mode": "real",
+  "model": "deepseek-flash",
+  "version": "20261130-145331-170937-d4b6af9a",
+  "status": "needs_input",
+  "code_fingerprint": "11cfa95e39bed8b912891a4d1ae9b87baf44d1bffc84032d71e619adf615feab",
+  "git_commit": "5146d3d40d9b6a159cbdab6e654b7845a1ca2ea4",
+  "git_dirty": true,
+  "rules_sha256": "f11ff3e4a37a30ab0e290025094e4c8dda1dbc17b4d34e5a4f65d20f8dbe31e2",
+  "catalog_sha256": "9b5ce151bc64456fdca9daebe00aaa1d95d86242e57168c4b7c8bb4e8988c73d",
+  "schematics_sha256": "fa4b799fa4d70f098be7b3e13b8e44778e103ad3444266dee9a8a463453fdee8",
+  "python_version": "3.13.14",
+  "openai_version": "2.54.0",
+  "message": "已生成验收性质包草案 pack_cabinet_light_alarm_v1（共 12 项形式化性质，frozen=false），请人工审核并点击冻结按钮后继续自动设计与验证。",
+  "artifact_kind": "stage4_pack_draft",
+  "pending_pack_draft": {
+    "pack_id": "pack_cabinet_light_alarm_v1",
+    "title": "检修柜照明与柜门超时报警（24 V DC 离散）冻结验收性质包草案",
+    "frozen": false,
+    "draft_path": "draft_property_pack.json",
+    "draft_sha256": "38963b01703c31abc791f3deef4085aefccf81b5c8938a5f399381a83a965375",
+    "required_inputs": [
+      "DOOR_OPEN",
+      "LIGHT_OK"
+    ],
+    "required_outputs": [
+      "LIGHT",
+      "BUZZER"
+    ],
+    "requirement_count": 7,
+    "property_count": 12
+  },
+  "finished_at": "2026-11-30T14:53:52.056933+08:00",
+  "verification": {
+    "stages": {
+      "draft": false,
+      "checked": false,
+      "simulated": false,
+      "externally_verified": false,
+      "approved": false
+    },
+    "scope": "仅限工程设计初稿；现场和厂家验证待核",
+    "verified": [],
+    "failed": [],
+    "pending": [],
+    "warnings": [
+      "本轮未完成设计校验"
+    ]
+  }
+}

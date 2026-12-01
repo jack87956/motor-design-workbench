@@ -1,0 +1,16 @@
+﻿器件,角色,说明
+SUPPLY,boundary,电源/边界端口
+QF,breaker,3P 总进线塑壳断路器
+KM1,contactor,M1 支路 3P 交流接触器
+FR1,thermal,M1 热过载继电器
+M1,motor,3~400V 三相异步电动机
+KM2,contactor,M2 支路 3P 交流接触器
+FR2,thermal,M2 热过载继电器
+M2,motor,3~400V 三相异步电动机
+CONTROL,boundary,电源/边界端口
+INPUT_SUPPLY,boundary,电源/边界端口
+PLC,plc,FX2N DI>=5 DO>=2 含定时器
+POWER,button,按钮/开关/故障辅助触点
+SB0,emergency,按钮/开关/故障辅助触点
+SB1,button,按钮/开关/故障辅助触点
+MI,interlock,接触器电气/机械互锁附件

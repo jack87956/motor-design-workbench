@@ -1,0 +1,10 @@
+﻿器件,数量,规格,依据
+PLC,1,FX2N 继电器输出方案，至少 2 DI / 2 DO,pack:pack_cabinet_light_alarm_v1
+SQ4,1,柜门行程开关，1 组独立常开干接点,pack:pack_cabinet_light_alarm_v1
+SK5,1,照明钥匙开关，2 组独立常闭干接点,pack:pack_cabinet_light_alarm_v1
+QF1,1,HL2 支路直流过电流保护器，规格待核,pack:pack_cabinet_light_alarm_v1
+KA1,1,24 V DC 线圈，独立常开触点，触点直流负载能力及线圈抑制措施待核,pack:pack_cabinet_light_alarm_v1
+HL2,1,24 V DC 照明灯（两端直流负载），额定电流待核,pack:pack_cabinet_light_alarm_v1
+QF2,1,BZ3 支路直流过电流保护器，规格待核,pack:pack_cabinet_light_alarm_v1
+KA2,1,24 V DC 线圈，独立常开触点，触点直流负载能力及线圈抑制措施待核,pack:pack_cabinet_light_alarm_v1
+BZ3,1,24 V DC 蜂鸣器（报警器），额定电流待核,pack:pack_cabinet_light_alarm_v1

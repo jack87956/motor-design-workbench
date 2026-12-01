@@ -1,0 +1,217 @@
+{
+  "description": "FX2N 继电器输出+外部中间继电器，24 V DC 离散负载。LIGHT 与 DOOR_OPEN/LIGHT_OK 组合当拍一致；BUZZER 在柜门连续开启 2000 ms 后发声，关门当拍停止并清零计时。蜂鸣后保留明/暗两种锁存稳态，使到期扫描当拍即完成计时到报警的切换；亮灯计时态按钥匙状态即拍切换并保留定时器，钥匙切换不影响计时与报警。",
+  "inputs": [
+    {
+      "id": "DOOR_OPEN",
+      "label": "柜门行程开关 SQ4（常开干接点，开门=1）"
+    },
+    {
+      "id": "LIGHT_OK",
+      "label": "照明钥匙开关 SK5（常闭干接点，允许=1）"
+    }
+  ],
+  "initial_state": "S_CLOSED",
+  "name": "检修柜照明与柜门超时报警控制规格",
+  "outputs": [
+    "LIGHT",
+    "BUZZER"
+  ],
+  "schema_version": 1,
+  "states": [
+    {
+      "active_timers": [],
+      "id": "S_CLOSED",
+      "outputs": []
+    },
+    {
+      "active_timers": [
+        "T_DOOR"
+      ],
+      "id": "S_DOOR_TIMING",
+      "outputs": [
+        "LIGHT"
+      ]
+    },
+    {
+      "active_timers": [
+        "T_DOOR"
+      ],
+      "id": "S_DOOR_TIMING_DARK",
+      "outputs": []
+    },
+    {
+      "active_timers": [],
+      "id": "S_ALARM",
+      "outputs": [
+        "LIGHT",
+        "BUZZER"
+      ]
+    },
+    {
+      "active_timers": [],
+      "id": "S_ALARM_DARK",
+      "outputs": [
+        "BUZZER"
+      ]
+    }
+  ],
+  "timers": [
+    {
+      "description": "柜门连续开启计时，2000 ms 到期触发蜂鸣",
+      "id": "T_DOOR",
+      "preset_ms": 2000
+    }
+  ],
+  "transitions": [
+    {
+      "from": "S_CLOSED",
+      "guard": {
+        "all_true": [
+          "DOOR_OPEN",
+          "LIGHT_OK"
+        ]
+      },
+      "id": "T01_DOOR_OPEN_TIMING",
+      "priority": 10,
+      "to": "S_DOOR_TIMING"
+    },
+    {
+      "from": "S_CLOSED",
+      "guard": {
+        "all_true": [
+          "DOOR_OPEN"
+        ],
+        "all_false": [
+          "LIGHT_OK"
+        ]
+      },
+      "id": "T02_DOOR_OPEN_TIMING_DARK",
+      "priority": 10,
+      "to": "S_DOOR_TIMING_DARK"
+    },
+    {
+      "from": [
+        "S_DOOR_TIMING",
+        "S_DOOR_TIMING_DARK",
+        "S_ALARM",
+        "S_ALARM_DARK"
+      ],
+      "guard": {
+        "all_false": [
+          "DOOR_OPEN"
+        ]
+      },
+      "id": "T03_DOOR_CLOSE",
+      "priority": 10,
+      "to": "S_CLOSED"
+    },
+    {
+      "from": [
+        "S_DOOR_TIMING",
+        "S_DOOR_TIMING_DARK"
+      ],
+      "guard": {
+        "all_true": [
+          "DOOR_OPEN",
+          "LIGHT_OK"
+        ],
+        "timers_done": [
+          "T_DOOR"
+        ]
+      },
+      "id": "T04_TIMEOUT_ALARM",
+      "priority": 10,
+      "to": "S_ALARM"
+    },
+    {
+      "from": [
+        "S_DOOR_TIMING",
+        "S_DOOR_TIMING_DARK"
+      ],
+      "guard": {
+        "all_true": [
+          "DOOR_OPEN"
+        ],
+        "all_false": [
+          "LIGHT_OK"
+        ],
+        "timers_done": [
+          "T_DOOR"
+        ]
+      },
+      "id": "T05_TIMEOUT_ALARM_DARK",
+      "priority": 10,
+      "to": "S_ALARM_DARK"
+    },
+    {
+      "from": "S_ALARM",
+      "guard": {
+        "all_true": [
+          "DOOR_OPEN",
+          "LIGHT_OK"
+        ]
+      },
+      "id": "T06_ALARM_KEEP",
+      "priority": 20,
+      "to": "S_ALARM"
+    },
+    {
+      "from": "S_ALARM_DARK",
+      "guard": {
+        "all_true": [
+          "DOOR_OPEN"
+        ],
+        "all_false": [
+          "LIGHT_OK"
+        ]
+      },
+      "id": "T07_ALARM_DARK_KEEP",
+      "priority": 20,
+      "to": "S_ALARM_DARK"
+    },
+    {
+      "from": "S_ALARM",
+      "guard": {
+        "all_false": [
+          "LIGHT_OK"
+        ]
+      },
+      "id": "T08_ALARM_KEY_DISABLE",
+      "priority": 10,
+      "to": "S_ALARM_DARK"
+    },
+    {
+      "from": "S_ALARM_DARK",
+      "guard": {
+        "all_true": [
+          "LIGHT_OK"
+        ]
+      },
+      "id": "T09_ALARM_KEY_ENABLE",
+      "priority": 10,
+      "to": "S_ALARM"
+    },
+    {
+      "from": "S_DOOR_TIMING_DARK",
+      "guard": {
+        "all_true": [
+          "LIGHT_OK"
+        ]
+      },
+      "id": "T10_DARK_KEY_ENABLE",
+      "priority": 10,
+      "to": "S_DOOR_TIMING"
+    },
+    {
+      "from": "S_DOOR_TIMING",
+      "guard": {
+        "all_false": [
+          "LIGHT_OK"
+        ]
+      },
+      "id": "T11_TIMING_KEY_DISABLE",
+      "priority": 10,
+      "to": "S_DOOR_TIMING_DARK"
+    }
+  ]
+}

@@ -1,0 +1,2172 @@
+{
+  "passed": true,
+  "rounds_used": 3,
+  "max_rounds": 4,
+  "pack_id": "pack_star_delta_v1",
+  "pack_sha256": "1d2ca1d841981b5f0d8e645c247266d47660d89390e8e112a89c6fa819599f92",
+  "final_spec_sha256": "5a63292dd6a7e918264fb7bfedb063e09bdcaf5762c2cf391558c1459063a389",
+  "final_spec": {
+    "schema_version": 1,
+    "name": "star_delta_starter_v3",
+    "description": "三相异步电动机开路星三角降压启动控制：健康待机下按SB1上升沿投入KML+KMY星形加速，星形定时完成后释放KMY并等待释放反馈，经开路死区定时后投入KMD进入三角运行；失电/停止/过载立即全停且禁止自动重启，KMY与KMD互斥且均依赖KML。KMY释放反馈丢失仅在超时定时器完成后才停机，避免过早跳停。修复：WAIT_KMY_REL超时转移优先级低于KMY_RELEASED，确保KMY_FB=1时优先进入DEAD而非超时停机。",
+    "inputs": [
+      {
+        "id": "POWER",
+        "label": "电源健康"
+      },
+      {
+        "id": "SB0",
+        "label": "停止常闭健康"
+      },
+      {
+        "id": "FR",
+        "label": "热继电器健康"
+      },
+      {
+        "id": "SB1",
+        "label": "启动按钮"
+      },
+      {
+        "id": "KMY_FB",
+        "label": "星接触器已释放反馈(1=已释放)"
+      },
+      {
+        "id": "KMD_FB",
+        "label": "三角接触器已释放反馈(1=已释放)"
+      }
+    ],
+    "outputs": [
+      "KML",
+      "KMY",
+      "KMD"
+    ],
+    "timers": [
+      {
+        "id": "T_STAR",
+        "preset_ms": 8000,
+        "description": "星形加速定时，至少5000ms，推荐8000ms"
+      },
+      {
+        "id": "T_KMY_REL",
+        "preset_ms": 1000,
+        "description": "KMY释放反馈超时监视，100~2000ms，推荐1000ms"
+      },
+      {
+        "id": "T_DEAD",
+        "preset_ms": 300,
+        "description": "开路过渡死区定时，至少300ms"
+      }
+    ],
+    "states": [
+      {
+        "id": "STOP",
+        "outputs": [],
+        "active_timers": []
+      },
+      {
+        "id": "STAR",
+        "outputs": [
+          "KML",
+          "KMY"
+        ],
+        "active_timers": [
+          "T_STAR"
+        ]
+      },
+      {
+        "id": "WAIT_KMY_REL",
+        "outputs": [
+          "KML"
+        ],
+        "active_timers": [
+          "T_KMY_REL"
+        ]
+      },
+      {
+        "id": "DEAD",
+        "outputs": [
+          "KML"
+        ],
+        "active_timers": [
+          "T_DEAD"
+        ]
+      },
+      {
+        "id": "DELTA",
+        "outputs": [
+          "KML",
+          "KMD"
+        ],
+        "active_timers": []
+      }
+    ],
+    "initial_state": "STOP",
+    "transitions": [
+      {
+        "id": "TRIP_ANY",
+        "from": "*",
+        "to": "STOP",
+        "priority": 0,
+        "reset_timers": [
+          "T_STAR",
+          "T_KMY_REL",
+          "T_DEAD"
+        ],
+        "guard": {
+          "all_true": [],
+          "all_false": [],
+          "any_true": [],
+          "any_false": [
+            "POWER",
+            "SB0",
+            "FR"
+          ],
+          "rising": [],
+          "falling": [],
+          "prev_all_true": [],
+          "prev_all_false": [],
+          "timers_done": [],
+          "timers_running": [],
+          "timers_idle": []
+        }
+      },
+      {
+        "id": "STAR_KMD_FB_LOST",
+        "from": "STAR",
+        "to": "STOP",
+        "priority": 1,
+        "reset_timers": [
+          "T_STAR",
+          "T_KMY_REL",
+          "T_DEAD"
+        ],
+        "guard": {
+          "all_true": [],
+          "all_false": [
+            "KMD_FB"
+          ],
+          "any_true": [],
+          "any_false": [],
+          "rising": [],
+          "falling": [],
+          "prev_all_true": [],
+          "prev_all_false": [],
+          "timers_done": [],
+          "timers_running": [],
+          "timers_idle": []
+        }
+      },
+      {
+        "id": "DEAD_KMY_FB_LOST",
+        "from": "DEAD",
+        "to": "STOP",
+        "priority": 1,
+        "reset_timers": [
+          "T_STAR",
+          "T_KMY_REL",
+          "T_DEAD"
+        ],
+        "guard": {
+          "all_true": [],
+          "all_false": [
+            "KMY_FB"
+          ],
+          "any_true": [],
+          "any_false": [],
+          "rising": [],
+          "falling": [],
+          "prev_all_true": [],
+          "prev_all_false": [],
+          "timers_done": [],
+          "timers_running": [],
+          "timers_idle": []
+        }
+      },
+      {
+        "id": "DELTA_KMY_FB_LOST",
+        "from": "DELTA",
+        "to": "STOP",
+        "priority": 1,
+        "reset_timers": [
+          "T_STAR",
+          "T_KMY_REL",
+          "T_DEAD"
+        ],
+        "guard": {
+          "all_true": [],
+          "all_false": [
+            "KMY_FB"
+          ],
+          "any_true": [],
+          "any_false": [],
+          "rising": [],
+          "falling": [],
+          "prev_all_true": [],
+          "prev_all_false": [],
+          "timers_done": [],
+          "timers_running": [],
+          "timers_idle": []
+        }
+      },
+      {
+        "id": "WAIT_KMY_REL_TIMEOUT",
+        "from": "WAIT_KMY_REL",
+        "to": "STOP",
+        "priority": 20,
+        "reset_timers": [
+          "T_STAR",
+          "T_KMY_REL",
+          "T_DEAD"
+        ],
+        "guard": {
+          "all_true": [],
+          "all_false": [
+            "KMY_FB"
+          ],
+          "any_true": [],
+          "any_false": [],
+          "rising": [],
+          "falling": [],
+          "prev_all_true": [],
+          "prev_all_false": [],
+          "timers_done": [
+            "T_KMY_REL"
+          ],
+          "timers_running": [],
+          "timers_idle": []
+        }
+      },
+      {
+        "id": "START",
+        "from": "STOP",
+        "to": "STAR",
+        "priority": 10,
+        "reset_timers": [
+          "T_STAR",
+          "T_KMY_REL",
+          "T_DEAD"
+        ],
+        "guard": {
+          "all_true": [
+            "POWER",
+            "SB0",
+            "FR",
+            "KMD_FB"
+          ],
+          "all_false": [],
+          "any_true": [],
+          "any_false": [],
+          "rising": [
+            "SB1"
+          ],
+          "falling": [],
+          "prev_all_true": [
+            "POWER",
+            "SB0",
+            "FR"
+          ],
+          "prev_all_false": [],
+          "timers_done": [],
+          "timers_running": [],
+          "timers_idle": []
+        }
+      },
+      {
+        "id": "STAR_DONE",
+        "from": "STAR",
+        "to": "WAIT_KMY_REL",
+        "priority": 10,
+        "reset_timers": [
+          "T_STAR"
+        ],
+        "guard": {
+          "all_true": [],
+          "all_false": [],
+          "any_true": [],
+          "any_false": [],
+          "rising": [],
+          "falling": [],
+          "prev_all_true": [],
+          "prev_all_false": [],
+          "timers_done": [
+            "T_STAR"
+          ],
+          "timers_running": [],
+          "timers_idle": []
+        }
+      },
+      {
+        "id": "KMY_RELEASED",
+        "from": "WAIT_KMY_REL",
+        "to": "DEAD",
+        "priority": 10,
+        "reset_timers": [
+          "T_KMY_REL"
+        ],
+        "guard": {
+          "all_true": [
+            "KMY_FB"
+          ],
+          "all_false": [],
+          "any_true": [],
+          "any_false": [],
+          "rising": [],
+          "falling": [],
+          "prev_all_true": [],
+          "prev_all_false": [],
+          "timers_done": [],
+          "timers_running": [],
+          "timers_idle": []
+        }
+      },
+      {
+        "id": "DEAD_DONE",
+        "from": "DEAD",
+        "to": "DELTA",
+        "priority": 10,
+        "reset_timers": [
+          "T_DEAD"
+        ],
+        "guard": {
+          "all_true": [
+            "KMY_FB"
+          ],
+          "all_false": [],
+          "any_true": [],
+          "any_false": [],
+          "rising": [],
+          "falling": [],
+          "prev_all_true": [],
+          "prev_all_false": [],
+          "timers_done": [
+            "T_DEAD"
+          ],
+          "timers_running": [],
+          "timers_idle": []
+        }
+      }
+    ]
+  },
+  "final_report": {
+    "passed": true,
+    "status": "pass",
+    "reason_codes": [],
+    "schema_errors": [],
+    "interface_errors": [],
+    "property_results": [
+      {
+        "id": "P_SAFE_INTERLOCK",
+        "kind": "safety",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "所有可达状态与转移均满足安全不变式"
+      },
+      {
+        "id": "P_SAFE_KML_REQUIRED",
+        "kind": "safety",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "所有可达状态与转移均满足安全不变式"
+      },
+      {
+        "id": "P_SAFE_HEALTH",
+        "kind": "safety",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "所有可达状态与转移均满足安全不变式"
+      },
+      {
+        "id": "P_SAFE_FB_GUARD",
+        "kind": "safety",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "所有可达状态与转移均满足安全不变式"
+      },
+      {
+        "id": "P_SAFE_OPEN_TRANSITION",
+        "kind": "safety",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "所有可达状态与转移均满足安全不变式"
+      },
+      {
+        "id": "P_REACH_STAR",
+        "kind": "reachability",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "在合法输入约束下经 2 步可达",
+        "witness": [
+          {
+            "step": 0,
+            "from_state": "STOP",
+            "to_state": "STOP",
+            "inputs": [
+              "FR",
+              "POWER",
+              "SB0"
+            ],
+            "expired_timers": [],
+            "transition": null,
+            "outputs": [],
+            "timers": {
+              "T_STAR": "idle",
+              "T_KMY_REL": "idle",
+              "T_DEAD": "idle"
+            }
+          },
+          {
+            "step": 1,
+            "from_state": "STOP",
+            "to_state": "STAR",
+            "inputs": [
+              "FR",
+              "KMD_FB",
+              "POWER",
+              "SB0",
+              "SB1"
+            ],
+            "expired_timers": [],
+            "transition": "START",
+            "outputs": [
+              "KML",
+              "KMY"
+            ],
+            "timers": {
+              "T_STAR": "running",
+              "T_KMY_REL": "idle",
+              "T_DEAD": "idle"
+            }
+          }
+        ]
+      },
+      {
+        "id": "P_REACH_DELTA",
+        "kind": "reachability",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "在合法输入约束下经 5 步可达",
+        "witness": [
+          {
+            "step": 0,
+            "from_state": "STOP",
+            "to_state": "STOP",
+            "inputs": [
+              "FR",
+              "POWER",
+              "SB0"
+            ],
+            "expired_timers": [],
+            "transition": null,
+            "outputs": [],
+            "timers": {
+              "T_STAR": "idle",
+              "T_KMY_REL": "idle",
+              "T_DEAD": "idle"
+            }
+          },
+          {
+            "step": 1,
+            "from_state": "STOP",
+            "to_state": "STAR",
+            "inputs": [
+              "FR",
+              "KMD_FB",
+              "POWER",
+              "SB0",
+              "SB1"
+            ],
+            "expired_timers": [],
+            "transition": "START",
+            "outputs": [
+              "KML",
+              "KMY"
+            ],
+            "timers": {
+              "T_STAR": "running",
+              "T_KMY_REL": "idle",
+              "T_DEAD": "idle"
+            }
+          },
+          {
+            "step": 2,
+            "from_state": "STAR",
+            "to_state": "WAIT_KMY_REL",
+            "inputs": [
+              "FR",
+              "KMD_FB",
+              "POWER",
+              "SB0"
+            ],
+            "expired_timers": [
+              "T_STAR"
+            ],
+            "transition": "STAR_DONE",
+            "outputs": [
+              "KML"
+            ],
+            "timers": {
+              "T_STAR": "idle",
+              "T_KMY_REL": "running",
+              "T_DEAD": "idle"
+            }
+          },
+          {
+            "step": 3,
+            "from_state": "WAIT_KMY_REL",
+            "to_state": "DEAD",
+            "inputs": [
+              "FR",
+              "KMY_FB",
+              "POWER",
+              "SB0"
+            ],
+            "expired_timers": [],
+            "transition": "KMY_RELEASED",
+            "outputs": [
+              "KML"
+            ],
+            "timers": {
+              "T_STAR": "idle",
+              "T_KMY_REL": "idle",
+              "T_DEAD": "running"
+            }
+          },
+          {
+            "step": 4,
+            "from_state": "DEAD",
+            "to_state": "DELTA",
+            "inputs": [
+              "FR",
+              "KMY_FB",
+              "POWER",
+              "SB0"
+            ],
+            "expired_timers": [
+              "T_DEAD"
+            ],
+            "transition": "DEAD_DONE",
+            "outputs": [
+              "KMD",
+              "KML"
+            ],
+            "timers": {
+              "T_STAR": "idle",
+              "T_KMY_REL": "idle",
+              "T_DEAD": "idle"
+            }
+          }
+        ]
+      },
+      {
+        "id": "P_RESP_STARTUP_COMPLETE",
+        "kind": "response",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "在环境假设与定时器公平进展下，全部 2 条触发入口均必然到达目标"
+      },
+      {
+        "id": "P_RESP_STOP",
+        "kind": "response",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "已检查 448 条触发转移，单步功能响应全部满足"
+      },
+      {
+        "id": "P_RESP_FAULT",
+        "kind": "response",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "已检查 448 条触发转移，单步功能响应全部满足"
+      },
+      {
+        "id": "P_RESP_NO_AUTORESTART",
+        "kind": "response",
+        "passed": true,
+        "reason_code": "ok",
+        "message": "已检查 14 条触发转移，单步功能响应全部满足"
+      },
+      {
+        "id": "P_TIME_GAP_300MS",
+        "kind": "timing",
+        "passed": true,
+        "reason_code": "ok",
+        "observed_min_ms": 300.0,
+        "required_min_ms": 300.0,
+        "message": "所有可达路径最小可保证时间间隔为 300 ms >= 300 ms"
+      },
+      {
+        "id": "P_TIME_STAR_TO_DELTA",
+        "kind": "timing",
+        "passed": true,
+        "reason_code": "ok",
+        "observed_min_ms": 8300.0,
+        "required_min_ms": 5300.0,
+        "message": "所有可达路径最小可保证时间间隔为 8300 ms >= 5300 ms"
+      },
+      {
+        "id": "P_TIME_KMY_FB_TIMEOUT",
+        "kind": "timing",
+        "passed": true,
+        "reason_code": "ok",
+        "observed_max_ms": 1000.0,
+        "observed_min_ms": 1000.0,
+        "message": "超时动作在 [100, 2000] ms 内必然进入安全态"
+      }
+    ],
+    "requirement_coverage": [
+      {
+        "id": "REQ-SD-SAFE-01",
+        "criticality": "safety",
+        "quote": "严禁星接触器 KMY 与三角接触器 KMD 同时吸合，且未吸合主接触器 KML 时禁止单独投入 KMY 或 KMD。",
+        "property_ids": [
+          "P_SAFE_INTERLOCK",
+          "P_SAFE_KML_REQUIRED"
+        ],
+        "status": "pass",
+        "reason": "全部映射性质验证通过"
+      },
+      {
+        "id": "REQ-SD-SAFE-02",
+        "criticality": "safety",
+        "quote": "失电、按下停止按钮 SB0 或热继电器 FR 动作时必须立即撤销全部输出，且复位后禁止自动重启。",
+        "property_ids": [
+          "P_SAFE_HEALTH",
+          "P_RESP_STOP",
+          "P_RESP_FAULT",
+          "P_RESP_NO_AUTORESTART"
+        ],
+        "status": "pass",
+        "reason": "全部映射性质验证通过"
+      },
+      {
+        "id": "REQ-SD-SAFE-03",
+        "criticality": "safety",
+        "quote": "投入 KMY 前须确认 KMD 已释放（KMD_FB=1），投入 KMD 前须确认 KMY 已释放（KMY_FB=1），且禁止从星运行直接无过渡跳变到三角运行。",
+        "property_ids": [
+          "P_SAFE_FB_GUARD",
+          "P_SAFE_OPEN_TRANSITION"
+        ],
+        "status": "pass",
+        "reason": "全部映射性质验证通过"
+      },
+      {
+        "id": "REQ-SD-TIME-01",
+        "criticality": "timing",
+        "quote": "星接触器 KMY 释放后，必须经过至少 300 ms 的开路过渡死区定时才允许吸合 KMD；星形启动到投入 KMD 总加速及过渡时间至少 5300 ms。",
+        "property_ids": [
+          "P_TIME_GAP_300MS",
+          "P_TIME_STAR_TO_DELTA"
+        ],
+        "status": "pass",
+        "reason": "全部映射性质验证通过"
+      },
+      {
+        "id": "REQ-SD-TIME-02",
+        "criticality": "timing",
+        "quote": "释放 KMY 后若持续未收到 KMY_FB=1 释放反馈，须在 100 ms 至 2000 ms 内超时停机进入全停安全态。",
+        "property_ids": [
+          "P_TIME_KMY_FB_TIMEOUT"
+        ],
+        "status": "pass",
+        "reason": "全部映射性质验证通过"
+      },
+      {
+        "id": "REQ-SD-FUNC-01",
+        "criticality": "functional",
+        "quote": "在健康且反馈正常的合法输入条件下，按下 SB1 能够依次完成星形启动并自动过渡到三角形运行。",
+        "property_ids": [
+          "P_REACH_STAR",
+          "P_REACH_DELTA",
+          "P_RESP_STARTUP_COMPLETE"
+        ],
+        "status": "pass",
+        "reason": "全部映射性质验证通过"
+      }
+    ],
+    "pack_sha256": "1d2ca1d841981b5f0d8e645c247266d47660d89390e8e112a89c6fa819599f92",
+    "spec_sha256": "5a63292dd6a7e918264fb7bfedb063e09bdcaf5762c2cf391558c1459063a389",
+    "stats": {
+      "reachable_nodes": 24,
+      "legal_inputs": 64,
+      "properties_checked": 14,
+      "requirements_total": 6,
+      "requirements_passed": 6
+    }
+  },
+  "audit_trail": [
+    {
+      "round": 1,
+      "spec_sha256": "496598e7b74cc2f51ba6b038a70694d8ed91c48f1c16353a0aa924112247a61f",
+      "pack_sha256": "1d2ca1d841981b5f0d8e645c247266d47660d89390e8e112a89c6fa819599f92",
+      "pack_tamper_attempt": false,
+      "passed": false,
+      "reason_codes": [
+        "response_violation",
+        "timing_timeout_violated"
+      ],
+      "diff_from_prev": "(initial candidate)",
+      "candidate_spec": {
+        "schema_version": 1,
+        "name": "star_delta_starter_v1",
+        "description": "三相异步电动机开路星三角降压启动控制：健康待机下按SB1上升沿投入KML+KMY星形加速，星形定时完成后释放KMY并等待释放反馈，经开路死区定时后投入KMD进入三角运行；失电/停止/过载立即全停且禁止自动重启，KMY与KMD互斥且均依赖KML。",
+        "inputs": [
+          {
+            "id": "POWER",
+            "label": "电源健康"
+          },
+          {
+            "id": "SB0",
+            "label": "停止常闭健康"
+          },
+          {
+            "id": "FR",
+            "label": "热继电器健康"
+          },
+          {
+            "id": "SB1",
+            "label": "启动按钮"
+          },
+          {
+            "id": "KMY_FB",
+            "label": "星接触器已释放反馈(1=已释放)"
+          },
+          {
+            "id": "KMD_FB",
+            "label": "三角接触器已释放反馈(1=已释放)"
+          }
+        ],
+        "outputs": [
+          "KML",
+          "KMY",
+          "KMD"
+        ],
+        "timers": [
+          {
+            "id": "T_STAR",
+            "preset_ms": 8000,
+            "description": "星形加速定时，至少5000ms，推荐8000ms"
+          },
+          {
+            "id": "T_KMY_REL",
+            "preset_ms": 1000,
+            "description": "KMY释放反馈超时监视，100~2000ms，推荐1000ms"
+          },
+          {
+            "id": "T_DEAD",
+            "preset_ms": 300,
+            "description": "开路过渡死区定时，至少300ms"
+          }
+        ],
+        "states": [
+          {
+            "id": "STOP",
+            "outputs": [],
+            "active_timers": []
+          },
+          {
+            "id": "STAR",
+            "outputs": [
+              "KML",
+              "KMY"
+            ],
+            "active_timers": [
+              "T_STAR"
+            ]
+          },
+          {
+            "id": "WAIT_KMY_REL",
+            "outputs": [
+              "KML"
+            ],
+            "active_timers": [
+              "T_KMY_REL"
+            ]
+          },
+          {
+            "id": "DEAD",
+            "outputs": [
+              "KML"
+            ],
+            "active_timers": [
+              "T_DEAD"
+            ]
+          },
+          {
+            "id": "DELTA",
+            "outputs": [
+              "KML",
+              "KMD"
+            ],
+            "active_timers": []
+          }
+        ],
+        "initial_state": "STOP",
+        "transitions": [
+          {
+            "id": "TRIP_ANY",
+            "from": "*",
+            "to": "STOP",
+            "priority": 0,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [
+                "POWER",
+                "SB0",
+                "FR"
+              ],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "STAR_KMD_FB_LOST",
+            "from": "STAR",
+            "to": "STOP",
+            "priority": 1,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [
+                "KMD_FB"
+              ],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "WAIT_KMY_FB_LOST",
+            "from": "WAIT_KMY_REL",
+            "to": "STOP",
+            "priority": 1,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [
+                "KMY_FB"
+              ],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "DEAD_KMY_FB_LOST",
+            "from": "DEAD",
+            "to": "STOP",
+            "priority": 1,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [
+                "KMY_FB"
+              ],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "DELTA_KMY_FB_LOST",
+            "from": "DELTA",
+            "to": "STOP",
+            "priority": 1,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [
+                "KMY_FB"
+              ],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "WAIT_KMY_REL_TIMEOUT",
+            "from": "WAIT_KMY_REL",
+            "to": "STOP",
+            "priority": 2,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [
+                "T_KMY_REL"
+              ],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "START",
+            "from": "STOP",
+            "to": "STAR",
+            "priority": 10,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [
+                "POWER",
+                "SB0",
+                "FR",
+                "KMD_FB"
+              ],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [],
+              "rising": [
+                "SB1"
+              ],
+              "falling": [],
+              "prev_all_true": [
+                "POWER",
+                "SB0",
+                "FR"
+              ],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "STAR_DONE",
+            "from": "STAR",
+            "to": "WAIT_KMY_REL",
+            "priority": 10,
+            "reset_timers": [
+              "T_STAR"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [
+                "T_STAR"
+              ],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "KMY_RELEASED",
+            "from": "WAIT_KMY_REL",
+            "to": "DEAD",
+            "priority": 10,
+            "reset_timers": [
+              "T_KMY_REL"
+            ],
+            "guard": {
+              "all_true": [
+                "KMY_FB"
+              ],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "DEAD_DONE",
+            "from": "DEAD",
+            "to": "DELTA",
+            "priority": 10,
+            "reset_timers": [
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [
+                "KMY_FB"
+              ],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [
+                "T_DEAD"
+              ],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "passed": false,
+        "reason_codes": [
+          "response_violation",
+          "timing_timeout_violated"
+        ],
+        "schema_errors": [],
+        "interface_errors": [],
+        "failed_properties": [
+          {
+            "id": "P_RESP_STARTUP_COMPLETE",
+            "kind": "response",
+            "reason_code": "response_violation",
+            "message": "有界功能响应 P_RESP_STARTUP_COMPLETE 失败：在环境假设保持下存在无法到达目标的轨迹",
+            "counterexample": [
+              {
+                "step": 0,
+                "from_state": "STOP",
+                "to_state": "STOP",
+                "inputs": [
+                  "FR",
+                  "POWER",
+                  "SB0"
+                ],
+                "expired_timers": [],
+                "transition": null,
+                "outputs": [],
+                "timers": {
+                  "T_STAR": "idle",
+                  "T_KMY_REL": "idle",
+                  "T_DEAD": "idle"
+                }
+              },
+              {
+                "step": 1,
+                "from_state": "STOP",
+                "to_state": "STAR",
+                "inputs": [
+                  "FR",
+                  "KMD_FB",
+                  "POWER",
+                  "SB0",
+                  "SB1"
+                ],
+                "expired_timers": [],
+                "transition": "START",
+                "outputs": [
+                  "KML",
+                  "KMY"
+                ],
+                "timers": {
+                  "T_STAR": "running",
+                  "T_KMY_REL": "idle",
+                  "T_DEAD": "idle"
+                }
+              },
+              {
+                "step": 2,
+                "from_state": "STAR",
+                "to_state": "WAIT_KMY_REL",
+                "inputs": [
+                  "FR",
+                  "KMD_FB",
+                  "POWER",
+                  "SB0"
+                ],
+                "expired_timers": [
+                  "T_STAR"
+                ],
+                "transition": "STAR_DONE",
+                "outputs": [
+                  "KML"
+                ],
+                "timers": {
+                  "T_STAR": "idle",
+                  "T_KMY_REL": "running",
+                  "T_DEAD": "idle"
+                }
+              },
+              {
+                "step": 3,
+                "from_state": "WAIT_KMY_REL",
+                "to_state": "STOP",
+                "inputs": [
+                  "FR",
+                  "KMD_FB",
+                  "KMY_FB",
+                  "POWER",
+                  "SB0"
+                ],
+                "expired_timers": [
+                  "T_KMY_REL"
+                ],
+                "transition": "WAIT_KMY_REL_TIMEOUT",
+                "outputs": [],
+                "timers": {
+                  "T_STAR": "idle",
+                  "T_KMY_REL": "idle",
+                  "T_DEAD": "idle"
+                }
+              },
+              {
+                "step": 4,
+                "from_state": "STOP",
+                "to_state": "STOP",
+                "inputs": [
+                  "FR",
+                  "KMD_FB",
+                  "KMY_FB",
+                  "POWER",
+                  "SB0"
+                ],
+                "expired_timers": [],
+                "transition": null,
+                "outputs": [],
+                "timers": {
+                  "T_STAR": "idle",
+                  "T_KMY_REL": "idle",
+                  "T_DEAD": "idle"
+                }
+              }
+            ]
+          },
+          {
+            "id": "P_TIME_KMY_FB_TIMEOUT",
+            "kind": "timing",
+            "reason_code": "timing_timeout_violated",
+            "message": "超时约束 P_TIME_KMY_FB_TIMEOUT 过早触发：持续未收到反馈时仅 0 ms（< 下限 100 ms）即跳停，未能等待定时器超时窗口",
+            "counterexample": [
+              {
+                "step": 0,
+                "from_state": "STOP",
+                "to_state": "STOP",
+                "inputs": [
+                  "FR",
+                  "POWER",
+                  "SB0"
+                ],
+                "expired_timers": [],
+                "transition": null,
+                "outputs": [],
+                "timers": {
+                  "T_STAR": "idle",
+                  "T_KMY_REL": "idle",
+                  "T_DEAD": "idle"
+                }
+              },
+              {
+                "step": 1,
+                "from_state": "STOP",
+                "to_state": "STAR",
+                "inputs": [
+                  "FR",
+                  "KMD_FB",
+                  "POWER",
+                  "SB0",
+                  "SB1"
+                ],
+                "expired_timers": [],
+                "transition": "START",
+                "outputs": [
+                  "KML",
+                  "KMY"
+                ],
+                "timers": {
+                  "T_STAR": "running",
+                  "T_KMY_REL": "idle",
+                  "T_DEAD": "idle"
+                }
+              },
+              {
+                "step": 2,
+                "from_state": "STAR",
+                "to_state": "WAIT_KMY_REL",
+                "inputs": [
+                  "FR",
+                  "KMD_FB",
+                  "POWER",
+                  "SB0"
+                ],
+                "expired_timers": [
+                  "T_STAR"
+                ],
+                "transition": "STAR_DONE",
+                "outputs": [
+                  "KML"
+                ],
+                "timers": {
+                  "T_STAR": "idle",
+                  "T_KMY_REL": "running",
+                  "T_DEAD": "idle"
+                }
+              },
+              {
+                "step": 3,
+                "from_state": "WAIT_KMY_REL",
+                "to_state": "STOP",
+                "inputs": [
+                  "FR",
+                  "KMD_FB",
+                  "POWER",
+                  "SB0"
+                ],
+                "expired_timers": [],
+                "transition": "WAIT_KMY_FB_LOST",
+                "outputs": [],
+                "timers": {
+                  "T_STAR": "idle",
+                  "T_KMY_REL": "idle",
+                  "T_DEAD": "idle"
+                }
+              }
+            ]
+          }
+        ],
+        "failed_requirements": [
+          {
+            "id": "REQ-SD-TIME-02",
+            "criticality": "timing",
+            "quote": "释放 KMY 后若持续未收到 KMY_FB=1 释放反馈，须在 100 ms 至 2000 ms 内超时停机进入全停安全态。",
+            "status": "fail",
+            "reason": "以下映射性质未通过: P_TIME_KMY_FB_TIMEOUT"
+          },
+          {
+            "id": "REQ-SD-FUNC-01",
+            "criticality": "functional",
+            "quote": "在健康且反馈正常的合法输入条件下，按下 SB1 能够依次完成星形启动并自动过渡到三角形运行。",
+            "status": "fail",
+            "reason": "以下映射性质未通过: P_RESP_STARTUP_COMPLETE"
+          }
+        ]
+      },
+      "stats": {
+        "reachable_nodes": 24,
+        "legal_inputs": 64,
+        "properties_checked": 14,
+        "requirements_total": 6,
+        "requirements_passed": 4
+      }
+    },
+    {
+      "round": 2,
+      "spec_sha256": "08b9cf1698afa15f496577dc0e0f5a59d60a46e64b15e5c541ef67ae09ab9166",
+      "pack_sha256": "1d2ca1d841981b5f0d8e645c247266d47660d89390e8e112a89c6fa819599f92",
+      "pack_tamper_attempt": false,
+      "passed": false,
+      "reason_codes": [
+        "response_violation"
+      ],
+      "diff_from_prev": "--- prev_spec.json\n+++ curr_spec.json\n@@ -1,5 +1,5 @@\n {\n-  \"description\": \"三相异步电动机开路星三角降压启动控制：健康待机下按SB1上升沿投入KML+KMY星形加速，星形定时完成后释放KMY并等待释放反馈，经开路死区定时后投入KMD进入三角运行；失电/停止/过载立即全停且禁止自动重启，KMY与KMD互斥且均依赖KML。\",\n+  \"description\": \"三相异步电动机开路星三角降压启动控制：健康待机下按SB1上升沿投入KML+KMY星形加速，星形定时完成后释放KMY并等待释放反馈，经开路死区定时后投入KMD进入三角运行；失电/停止/过载立即全停且禁止自动重启，KMY与KMD互斥且均依赖KML。KMY释放反馈丢失仅在超时定时器完成后才停机，避免过早跳停。\",\n   \"initial_state\": \"STOP\",\n   \"inputs\": [\n     {\n@@ -27,7 +27,7 @@\n       \"label\": \"三角接触器已释放反馈(1=已释放)\"\n     }\n   ],\n-  \"name\": \"star_delta_starter_v1\",\n+  \"name\": \"star_delta_starter_v2\",\n   \"outputs\": [\n     \"KML\",\n     \"KMY\",\n@@ -150,32 +150,6 @@\n       \"to\": \"STOP\"\n     },\n     {\n-      \"from\": \"WAIT_KMY_REL\",\n-      \"guard\": {\n-        \"all_false\": [\n-          \"KMY_FB\"\n-        ],\n-        \"all_true\": [],\n-        \"any_false\": [],\n-        \"any_true\": [],\n-        \"falling\": [],\n-        \"prev_all_false\": [],\n-        \"prev_all_true\": [],\n-        \"rising\": [],\n-        \"timers_done\": [],\n-        \"timers_idle\": [],\n-        \"timers_running\": []\n-      },\n-      \"id\": \"WAIT_KMY_FB_LOST\",\n-      \"priority\": 1,\n-      \"reset_timers\": [\n-        \"T_STAR\",\n-        \"T_KMY_REL\",\n-        \"T_DEAD\"\n-      ],\n-      \"to\": \"STOP\"\n-    },\n-    {\n       \"from\": \"DEAD\",\n       \"guard\": {\n         \"all_false\": [",
+      "candidate_spec": {
+        "schema_version": 1,
+        "name": "star_delta_starter_v2",
+        "description": "三相异步电动机开路星三角降压启动控制：健康待机下按SB1上升沿投入KML+KMY星形加速，星形定时完成后释放KMY并等待释放反馈，经开路死区定时后投入KMD进入三角运行；失电/停止/过载立即全停且禁止自动重启，KMY与KMD互斥且均依赖KML。KMY释放反馈丢失仅在超时定时器完成后才停机，避免过早跳停。",
+        "inputs": [
+          {
+            "id": "POWER",
+            "label": "电源健康"
+          },
+          {
+            "id": "SB0",
+            "label": "停止常闭健康"
+          },
+          {
+            "id": "FR",
+            "label": "热继电器健康"
+          },
+          {
+            "id": "SB1",
+            "label": "启动按钮"
+          },
+          {
+            "id": "KMY_FB",
+            "label": "星接触器已释放反馈(1=已释放)"
+          },
+          {
+            "id": "KMD_FB",
+            "label": "三角接触器已释放反馈(1=已释放)"
+          }
+        ],
+        "outputs": [
+          "KML",
+          "KMY",
+          "KMD"
+        ],
+        "timers": [
+          {
+            "id": "T_STAR",
+            "preset_ms": 8000,
+            "description": "星形加速定时，至少5000ms，推荐8000ms"
+          },
+          {
+            "id": "T_KMY_REL",
+            "preset_ms": 1000,
+            "description": "KMY释放反馈超时监视，100~2000ms，推荐1000ms"
+          },
+          {
+            "id": "T_DEAD",
+            "preset_ms": 300,
+            "description": "开路过渡死区定时，至少300ms"
+          }
+        ],
+        "states": [
+          {
+            "id": "STOP",
+            "outputs": [],
+            "active_timers": []
+          },
+          {
+            "id": "STAR",
+            "outputs": [
+              "KML",
+              "KMY"
+            ],
+            "active_timers": [
+              "T_STAR"
+            ]
+          },
+          {
+            "id": "WAIT_KMY_REL",
+            "outputs": [
+              "KML"
+            ],
+            "active_timers": [
+              "T_KMY_REL"
+            ]
+          },
+          {
+            "id": "DEAD",
+            "outputs": [
+              "KML"
+            ],
+            "active_timers": [
+              "T_DEAD"
+            ]
+          },
+          {
+            "id": "DELTA",
+            "outputs": [
+              "KML",
+              "KMD"
+            ],
+            "active_timers": []
+          }
+        ],
+        "initial_state": "STOP",
+        "transitions": [
+          {
+            "id": "TRIP_ANY",
+            "from": "*",
+            "to": "STOP",
+            "priority": 0,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [
+                "POWER",
+                "SB0",
+                "FR"
+              ],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "STAR_KMD_FB_LOST",
+            "from": "STAR",
+            "to": "STOP",
+            "priority": 1,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [
+                "KMD_FB"
+              ],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "DEAD_KMY_FB_LOST",
+            "from": "DEAD",
+            "to": "STOP",
+            "priority": 1,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [
+                "KMY_FB"
+              ],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "DELTA_KMY_FB_LOST",
+            "from": "DELTA",
+            "to": "STOP",
+            "priority": 1,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [
+                "KMY_FB"
+              ],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "WAIT_KMY_REL_TIMEOUT",
+            "from": "WAIT_KMY_REL",
+            "to": "STOP",
+            "priority": 2,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [
+                "T_KMY_REL"
+              ],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "START",
+            "from": "STOP",
+            "to": "STAR",
+            "priority": 10,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [
+                "POWER",
+                "SB0",
+                "FR",
+                "KMD_FB"
+              ],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [],
+              "rising": [
+                "SB1"
+              ],
+              "falling": [],
+              "prev_all_true": [
+                "POWER",
+                "SB0",
+                "FR"
+              ],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "STAR_DONE",
+            "from": "STAR",
+            "to": "WAIT_KMY_REL",
+            "priority": 10,
+            "reset_timers": [
+              "T_STAR"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [
+                "T_STAR"
+              ],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "KMY_RELEASED",
+            "from": "WAIT_KMY_REL",
+            "to": "DEAD",
+            "priority": 10,
+            "reset_timers": [
+              "T_KMY_REL"
+            ],
+            "guard": {
+              "all_true": [
+                "KMY_FB"
+              ],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "DEAD_DONE",
+            "from": "DEAD",
+            "to": "DELTA",
+            "priority": 10,
+            "reset_timers": [
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [
+                "KMY_FB"
+              ],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [
+                "T_DEAD"
+              ],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "passed": false,
+        "reason_codes": [
+          "response_violation"
+        ],
+        "schema_errors": [],
+        "interface_errors": [],
+        "failed_properties": [
+          {
+            "id": "P_RESP_STARTUP_COMPLETE",
+            "kind": "response",
+            "reason_code": "response_violation",
+            "message": "有界功能响应 P_RESP_STARTUP_COMPLETE 失败：在环境假设保持下存在无法到达目标的轨迹",
+            "counterexample": [
+              {
+                "step": 0,
+                "from_state": "STOP",
+                "to_state": "STOP",
+                "inputs": [
+                  "FR",
+                  "POWER",
+                  "SB0"
+                ],
+                "expired_timers": [],
+                "transition": null,
+                "outputs": [],
+                "timers": {
+                  "T_STAR": "idle",
+                  "T_KMY_REL": "idle",
+                  "T_DEAD": "idle"
+                }
+              },
+              {
+                "step": 1,
+                "from_state": "STOP",
+                "to_state": "STAR",
+                "inputs": [
+                  "FR",
+                  "KMD_FB",
+                  "POWER",
+                  "SB0",
+                  "SB1"
+                ],
+                "expired_timers": [],
+                "transition": "START",
+                "outputs": [
+                  "KML",
+                  "KMY"
+                ],
+                "timers": {
+                  "T_STAR": "running",
+                  "T_KMY_REL": "idle",
+                  "T_DEAD": "idle"
+                }
+              },
+              {
+                "step": 2,
+                "from_state": "STAR",
+                "to_state": "WAIT_KMY_REL",
+                "inputs": [
+                  "FR",
+                  "KMD_FB",
+                  "POWER",
+                  "SB0"
+                ],
+                "expired_timers": [
+                  "T_STAR"
+                ],
+                "transition": "STAR_DONE",
+                "outputs": [
+                  "KML"
+                ],
+                "timers": {
+                  "T_STAR": "idle",
+                  "T_KMY_REL": "running",
+                  "T_DEAD": "idle"
+                }
+              },
+              {
+                "step": 3,
+                "from_state": "WAIT_KMY_REL",
+                "to_state": "STOP",
+                "inputs": [
+                  "FR",
+                  "KMD_FB",
+                  "KMY_FB",
+                  "POWER",
+                  "SB0"
+                ],
+                "expired_timers": [
+                  "T_KMY_REL"
+                ],
+                "transition": "WAIT_KMY_REL_TIMEOUT",
+                "outputs": [],
+                "timers": {
+                  "T_STAR": "idle",
+                  "T_KMY_REL": "idle",
+                  "T_DEAD": "idle"
+                }
+              },
+              {
+                "step": 4,
+                "from_state": "STOP",
+                "to_state": "STOP",
+                "inputs": [
+                  "FR",
+                  "KMD_FB",
+                  "KMY_FB",
+                  "POWER",
+                  "SB0"
+                ],
+                "expired_timers": [],
+                "transition": null,
+                "outputs": [],
+                "timers": {
+                  "T_STAR": "idle",
+                  "T_KMY_REL": "idle",
+                  "T_DEAD": "idle"
+                }
+              }
+            ]
+          }
+        ],
+        "failed_requirements": [
+          {
+            "id": "REQ-SD-FUNC-01",
+            "criticality": "functional",
+            "quote": "在健康且反馈正常的合法输入条件下，按下 SB1 能够依次完成星形启动并自动过渡到三角形运行。",
+            "status": "fail",
+            "reason": "以下映射性质未通过: P_RESP_STARTUP_COMPLETE"
+          }
+        ]
+      },
+      "stats": {
+        "reachable_nodes": 24,
+        "legal_inputs": 64,
+        "properties_checked": 14,
+        "requirements_total": 6,
+        "requirements_passed": 5
+      }
+    },
+    {
+      "round": 3,
+      "spec_sha256": "5a63292dd6a7e918264fb7bfedb063e09bdcaf5762c2cf391558c1459063a389",
+      "pack_sha256": "1d2ca1d841981b5f0d8e645c247266d47660d89390e8e112a89c6fa819599f92",
+      "pack_tamper_attempt": false,
+      "passed": true,
+      "reason_codes": [],
+      "diff_from_prev": "--- prev_spec.json\n+++ curr_spec.json\n@@ -1,5 +1,5 @@\n {\n-  \"description\": \"三相异步电动机开路星三角降压启动控制：健康待机下按SB1上升沿投入KML+KMY星形加速，星形定时完成后释放KMY并等待释放反馈，经开路死区定时后投入KMD进入三角运行；失电/停止/过载立即全停且禁止自动重启，KMY与KMD互斥且均依赖KML。KMY释放反馈丢失仅在超时定时器完成后才停机，避免过早跳停。\",\n+  \"description\": \"三相异步电动机开路星三角降压启动控制：健康待机下按SB1上升沿投入KML+KMY星形加速，星形定时完成后释放KMY并等待释放反馈，经开路死区定时后投入KMD进入三角运行；失电/停止/过载立即全停且禁止自动重启，KMY与KMD互斥且均依赖KML。KMY释放反馈丢失仅在超时定时器完成后才停机，避免过早跳停。修复：WAIT_KMY_REL超时转移优先级低于KMY_RELEASED，确保KMY_FB=1时优先进入DEAD而非超时停机。\",\n   \"initial_state\": \"STOP\",\n   \"inputs\": [\n     {\n@@ -27,7 +27,7 @@\n       \"label\": \"三角接触器已释放反馈(1=已释放)\"\n     }\n   ],\n-  \"name\": \"star_delta_starter_v2\",\n+  \"name\": \"star_delta_starter_v3\",\n   \"outputs\": [\n     \"KML\",\n     \"KMY\",\n@@ -204,7 +204,9 @@\n     {\n       \"from\": \"WAIT_KMY_REL\",\n       \"guard\": {\n-        \"all_false\": [],\n+        \"all_false\": [\n+          \"KMY_FB\"\n+        ],\n         \"all_true\": [],\n         \"any_false\": [],\n         \"any_true\": [],\n@@ -219,7 +221,7 @@\n         \"timers_running\": []\n       },\n       \"id\": \"WAIT_KMY_REL_TIMEOUT\",\n-      \"priority\": 2,\n+      \"priority\": 20,\n       \"reset_timers\": [\n         \"T_STAR\",\n         \"T_KMY_REL\",",
+      "candidate_spec": {
+        "schema_version": 1,
+        "name": "star_delta_starter_v3",
+        "description": "三相异步电动机开路星三角降压启动控制：健康待机下按SB1上升沿投入KML+KMY星形加速，星形定时完成后释放KMY并等待释放反馈，经开路死区定时后投入KMD进入三角运行；失电/停止/过载立即全停且禁止自动重启，KMY与KMD互斥且均依赖KML。KMY释放反馈丢失仅在超时定时器完成后才停机，避免过早跳停。修复：WAIT_KMY_REL超时转移优先级低于KMY_RELEASED，确保KMY_FB=1时优先进入DEAD而非超时停机。",
+        "inputs": [
+          {
+            "id": "POWER",
+            "label": "电源健康"
+          },
+          {
+            "id": "SB0",
+            "label": "停止常闭健康"
+          },
+          {
+            "id": "FR",
+            "label": "热继电器健康"
+          },
+          {
+            "id": "SB1",
+            "label": "启动按钮"
+          },
+          {
+            "id": "KMY_FB",
+            "label": "星接触器已释放反馈(1=已释放)"
+          },
+          {
+            "id": "KMD_FB",
+            "label": "三角接触器已释放反馈(1=已释放)"
+          }
+        ],
+        "outputs": [
+          "KML",
+          "KMY",
+          "KMD"
+        ],
+        "timers": [
+          {
+            "id": "T_STAR",
+            "preset_ms": 8000,
+            "description": "星形加速定时，至少5000ms，推荐8000ms"
+          },
+          {
+            "id": "T_KMY_REL",
+            "preset_ms": 1000,
+            "description": "KMY释放反馈超时监视，100~2000ms，推荐1000ms"
+          },
+          {
+            "id": "T_DEAD",
+            "preset_ms": 300,
+            "description": "开路过渡死区定时，至少300ms"
+          }
+        ],
+        "states": [
+          {
+            "id": "STOP",
+            "outputs": [],
+            "active_timers": []
+          },
+          {
+            "id": "STAR",
+            "outputs": [
+              "KML",
+              "KMY"
+            ],
+            "active_timers": [
+              "T_STAR"
+            ]
+          },
+          {
+            "id": "WAIT_KMY_REL",
+            "outputs": [
+              "KML"
+            ],
+            "active_timers": [
+              "T_KMY_REL"
+            ]
+          },
+          {
+            "id": "DEAD",
+            "outputs": [
+              "KML"
+            ],
+            "active_timers": [
+              "T_DEAD"
+            ]
+          },
+          {
+            "id": "DELTA",
+            "outputs": [
+              "KML",
+              "KMD"
+            ],
+            "active_timers": []
+          }
+        ],
+        "initial_state": "STOP",
+        "transitions": [
+          {
+            "id": "TRIP_ANY",
+            "from": "*",
+            "to": "STOP",
+            "priority": 0,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [
+                "POWER",
+                "SB0",
+                "FR"
+              ],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "STAR_KMD_FB_LOST",
+            "from": "STAR",
+            "to": "STOP",
+            "priority": 1,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [
+                "KMD_FB"
+              ],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "DEAD_KMY_FB_LOST",
+            "from": "DEAD",
+            "to": "STOP",
+            "priority": 1,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [
+                "KMY_FB"
+              ],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "DELTA_KMY_FB_LOST",
+            "from": "DELTA",
+            "to": "STOP",
+            "priority": 1,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [
+                "KMY_FB"
+              ],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "WAIT_KMY_REL_TIMEOUT",
+            "from": "WAIT_KMY_REL",
+            "to": "STOP",
+            "priority": 20,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [
+                "KMY_FB"
+              ],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [
+                "T_KMY_REL"
+              ],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "START",
+            "from": "STOP",
+            "to": "STAR",
+            "priority": 10,
+            "reset_timers": [
+              "T_STAR",
+              "T_KMY_REL",
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [
+                "POWER",
+                "SB0",
+                "FR",
+                "KMD_FB"
+              ],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [],
+              "rising": [
+                "SB1"
+              ],
+              "falling": [],
+              "prev_all_true": [
+                "POWER",
+                "SB0",
+                "FR"
+              ],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "STAR_DONE",
+            "from": "STAR",
+            "to": "WAIT_KMY_REL",
+            "priority": 10,
+            "reset_timers": [
+              "T_STAR"
+            ],
+            "guard": {
+              "all_true": [],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [
+                "T_STAR"
+              ],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "KMY_RELEASED",
+            "from": "WAIT_KMY_REL",
+            "to": "DEAD",
+            "priority": 10,
+            "reset_timers": [
+              "T_KMY_REL"
+            ],
+            "guard": {
+              "all_true": [
+                "KMY_FB"
+              ],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          },
+          {
+            "id": "DEAD_DONE",
+            "from": "DEAD",
+            "to": "DELTA",
+            "priority": 10,
+            "reset_timers": [
+              "T_DEAD"
+            ],
+            "guard": {
+              "all_true": [
+                "KMY_FB"
+              ],
+              "all_false": [],
+              "any_true": [],
+              "any_false": [],
+              "rising": [],
+              "falling": [],
+              "prev_all_true": [],
+              "prev_all_false": [],
+              "timers_done": [
+                "T_DEAD"
+              ],
+              "timers_running": [],
+              "timers_idle": []
+            }
+          }
+        ]
+      },
+      "feedback": {
+        "passed": true,
+        "reason_codes": [],
+        "schema_errors": [],
+        "interface_errors": [],
+        "failed_properties": [],
+        "failed_requirements": []
+      },
+      "stats": {
+        "reachable_nodes": 24,
+        "legal_inputs": 64,
+        "properties_checked": 14,
+        "requirements_total": 6,
+        "requirements_passed": 6
+      }
+    }
+  ]
+}

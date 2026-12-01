@@ -1,0 +1,21 @@
+{
+  "mode": "offline_reference",
+  "model": null,
+  "version": "20261130-161544-421604-ec6d06ae",
+  "status": "complete",
+  "code_fingerprint": "90a882dcbdda538a616c206584cd7f67539045456709adccf80d097c89d6f6ed",
+  "git_commit": "55242a90628914fc4947102f9edfe11a82d84e90",
+  "git_dirty": true,
+  "rules_sha256": "f11ff3e4a37a30ab0e290025094e4c8dda1dbc17b4d34e5a4f65d20f8dbe31e2",
+  "catalog_sha256": "9b5ce151bc64456fdca9daebe00aaa1d95d86242e57168c4b7c8bb4e8988c73d",
+  "schematics_sha256": "fa4b799fa4d70f098be7b3e13b8e44778e103ad3444266dee9a8a463453fdee8",
+  "python_version": "3.13.14",
+  "openai_version": "2.54.0",
+  "message": "本版控制规格已通过验证，原理图、清单及 FX2N 指令表已导出",
+  "artifact_kind": "stage3_control_spec",
+  "deliverables_schema": 3,
+  "pack_id": "pack_alternating_pumps_v1",
+  "pack_sha256": "3c4bc080a06a167843643d6b0fb86a953c7ea7badf1c5814ab9c911a981fc3ee",
+  "spec_sha256": "ec1b30052ef2d4ea81a78efee9f88f945e1fdd3cf48a37ba05da100ee30aaea6",
+  "finished_at": "2026-11-30T16:15:53.957934+08:00"
+}

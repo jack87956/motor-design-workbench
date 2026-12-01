@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "name": "reverse_stop_first_v1",
+  "description": "停稳换向正反转控制规格（纯数据声明）",
+  "inputs": [
+    {"id": "POWER", "label": "控制电源健康"},
+    {"id": "SB0", "label": "停止常闭健康"},
+    {"id": "FR", "label": "热继电器健康"},
+    {"id": "SB1", "label": "正转按钮"},
+    {"id": "SB2", "label": "反转按钮"},
+    {"id": "ZS", "label": "零速停稳反馈"}
+  ],
+  "outputs": ["KMF", "KMR"],
+  "timers": [],
+  "states": [
+    {"id": "STOPPED", "outputs": []},
+    {"id": "FWD_RUN", "outputs": ["KMF"]},
+    {"id": "REV_RUN", "outputs": ["KMR"]}
+  ],
+  "initial_state": "STOPPED",
+  "transitions": [
+    {
+      "id": "safety_stop",
+      "from": "*",
+      "to": "STOPPED",
+      "priority": 0,
+      "guard": {"any_false": ["POWER", "SB0", "FR"]}
+    },
+    {
+      "id": "start_fwd",
+      "from": "STOPPED",
+      "to": "FWD_RUN",
+      "priority": 10,
+      "guard": {
+        "rising": ["SB1"],
+        "all_true": ["POWER", "SB0", "FR", "ZS"],
+        "all_false": ["SB2"],
+        "prev_all_true": ["POWER", "SB0", "FR"]
+      }
+    },
+    {
+      "id": "start_rev",
+      "from": "STOPPED",
+      "to": "REV_RUN",
+      "priority": 10,
+      "guard": {
+        "rising": ["SB2"],
+        "all_true": ["POWER", "SB0", "FR", "ZS"],
+        "all_false": ["SB1"],
+        "prev_all_true": ["POWER", "SB0", "FR"]
+      }
+    }
+  ]
+}

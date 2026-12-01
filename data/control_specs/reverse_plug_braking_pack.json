@@ -1,0 +1,356 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_reverse_plug_braking_v1",
+  "title": "正反转双向反接制动（KMF/KMR/KM3 + 公共限流电阻 R + KS_FWD/KS_REV）",
+  "frozen": true,
+  "required_inputs": ["POWER", "SB0", "FR", "SB1", "SB2", "SB3", "KS_FWD", "KS_REV"],
+  "required_outputs": ["KMF", "KMR", "KM3"],
+  "braking": {
+    "mode": "bidirectional",
+    "principle": "speed",
+    "resistor": true,
+    "basis": "双向主轴采用三接触器（KMF/KMR 换相 + KM3 短接公共限流电阻 R）方案，正反转正常运行时闭合 KM3 短接电阻，停机反接制动时断开 KM3 串入电阻限流，并由双向速度继电器触点 KS_FWD/KS_REV 零速切除与超时保护兜底；具体阻值须按本轮电机铭牌计算核定。"
+  },
+  "environment_assumptions": [
+    {
+      "id": "ENV-KS-DIR-MUTEX",
+      "description": "电机转轴不可能同时处于正转与反转状态，KS_FWD 与 KS_REV 不会同时闭合",
+      "expr": {"not_both": [{"input": "KS_FWD"}, {"input": "KS_REV"}]}
+    },
+    {
+      "id": "ENV-BTN-ONE",
+      "description": "正转按钮 SB1、反转按钮 SB2 与停止制动按钮 SB3 不会同时按下",
+      "expr": {"at_most_one": [{"input": "SB1"}, {"input": "SB2"}, {"input": "SB3"}]}
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-RPB-01",
+      "criticality": "safety",
+      "quote": "正转接触器 KMF 与反转接触器 KMR 严禁同时吸合；电阻短接接触器 KM3 仅在正转或反转运行时允许吸合。",
+      "property_ids": ["S1-DIR-MUTEX", "S2-KM3-DEPENDS-ON-DIR"]
+    },
+    {
+      "id": "REQ-RPB-02",
+      "criticality": "safety",
+      "quote": "失电、总急停或热过载立即切断全部输出，冷启动/复位首拍禁止自启。",
+      "property_ids": ["S3-HEALTH", "S4-NO-COLD-AUTOSTART", "I1-INIT-OFF"]
+    },
+    {
+      "id": "REQ-RPB-03",
+      "criticality": "safety",
+      "quote": "串电阻反接制动期间（KM3 断开）仅在对应方向速度触点有效时允许对向接触器通电（正转制动需 KS_FWD=1、反转制动需 KS_REV=1），零速立即切除。",
+      "property_ids": ["S5-FWD-BRAKE-NEEDS-KS", "S6-REV-BRAKE-NEEDS-KS", "F5-FWD-BRAKE-CUTOFF", "F6-REV-BRAKE-CUTOFF"]
+    },
+    {
+      "id": "REQ-RPB-04",
+      "criticality": "timing",
+      "quote": "正反接触器切换须经至少 300 ms 灭弧死区；若速度继电器粘连，双向反接制动均须在 1000~5000 ms 内超时强制切除。",
+      "property_ids": ["T1-DEAD-FWD-TO-REV", "T2-DEAD-REV-TO-FWD", "T3-FWD-BRAKE-TIMEOUT", "T4-REV-BRAKE-TIMEOUT"]
+    },
+    {
+      "id": "REQ-RPB-05",
+      "criticality": "functional",
+      "quote": "初始待机态（命名 IDLE）按 SB1 进入正转全压运行（KMF+KM3），按 SB2 进入反转全压运行（KMR+KM3）；高速停机按 SB3 经死区切入对向串电阻反接制动（断开 KM3）。",
+      "property_ids": [
+        "R1-REACH-FWD-RUN", "R2-REACH-REV-RUN", "R3-REACH-FWD-BRAKE", "R4-REACH-REV-BRAKE",
+        "F1-START-FWD", "F2-START-REV", "F3-FWD-STOP-BRAKE", "F4-REV-STOP-BRAKE", "P_SAFE_FWD_START_EDGE", "P_SAFE_REV_START_EDGE"
+      ]
+    }
+  ],
+  "properties": [
+    {"id": "P_SAFE_FWD_START_EDGE", "kind": "safety", "description": "正向全压运行的投入须由 SB1 上升沿触发。串电阻反接制动由其专用性质校验。", "check_initial": true, "expr": {"implies": [{"and": [{"output": "KMF"}, {"output": "KM3"}, {"or": [{"rising_output": "KMF"}, {"rising_output": "KM3"}]}]}, {"and": [{"rising_input": "SB1"}, {"prev_input": "POWER"}, {"prev_input": "SB0"}, {"prev_input": "FR"}, {"not": {"input": "KS_REV"}}, {"not": {"input": "SB2"}}, {"not": {"input": "SB3"}}]}]}},
+    {"id": "P_SAFE_REV_START_EDGE", "kind": "safety", "description": "反向全压运行的投入须由 SB2 上升沿触发。串电阻反接制动由其专用性质校验。", "check_initial": true, "expr": {"implies": [{"and": [{"output": "KMR"}, {"output": "KM3"}, {"or": [{"rising_output": "KMR"}, {"rising_output": "KM3"}]}]}, {"and": [{"rising_input": "SB2"}, {"prev_input": "POWER"}, {"prev_input": "SB0"}, {"prev_input": "FR"}, {"not": {"input": "KS_FWD"}}, {"not": {"input": "SB1"}}, {"not": {"input": "SB3"}}]}]}},
+    {
+      "id": "S1-DIR-MUTEX",
+      "kind": "safety",
+      "check_initial": true,
+      "description": "KMF 与 KMR 严禁同时吸合",
+      "expr": {"not_both": [{"output": "KMF"}, {"output": "KMR"}]}
+    },
+    {
+      "id": "S2-KM3-DEPENDS-ON-DIR",
+      "kind": "safety",
+      "check_initial": true,
+      "description": "电阻短接接触器 KM3 不能在无方向接触器吸合时单独通电",
+      "expr": {"implies": [{"output": "KM3"}, {"or": [{"output": "KMF"}, {"output": "KMR"}]}]}
+    },
+    {
+      "id": "S3-HEALTH",
+      "kind": "safety",
+      "check_initial": true,
+      "description": "失电、急停或过载时所有输出立即关闭",
+      "expr": {
+        "implies": [
+          {"or": [{"not": {"input": "POWER"}}, {"not": {"input": "SB0"}}, {"not": {"input": "FR"}}]},
+          {"all_outputs_off": true}
+        ]
+      }
+    },
+    {
+      "id": "S4-NO-COLD-AUTOSTART",
+      "kind": "safety",
+      "description": "上一周期不健康时禁止本拍自动重启",
+      "expr": {
+        "implies": [
+          {"or": [{"not": {"prev_input": "POWER"}}, {"not": {"prev_input": "SB0"}}, {"not": {"prev_input": "FR"}}]},
+          {"all_outputs_off": true}
+        ]
+      }
+    },
+    {
+      "id": "S5-FWD-BRAKE-NEEDS-KS",
+      "kind": "safety",
+      "check_initial": true,
+      "description": "正转停机串电阻反接制动（KMR 吸合且 KM3 断开）必须满足 KS_FWD=1",
+      "expr": {
+        "implies": [
+          {"and": [{"output": "KMR"}, {"not": {"output": "KM3"}}]},
+          {"input": "KS_FWD"}
+        ]
+      }
+    },
+    {
+      "id": "S6-REV-BRAKE-NEEDS-KS",
+      "kind": "safety",
+      "check_initial": true,
+      "description": "反转停机串电阻反接制动（KMF 吸合且 KM3 断开）必须满足 KS_REV=1",
+      "expr": {
+        "implies": [
+          {"and": [{"output": "KMF"}, {"not": {"output": "KM3"}}]},
+          {"input": "KS_REV"}
+        ]
+      }
+    },
+    {
+      "id": "I1-INIT-OFF",
+      "kind": "initial",
+      "description": "上电初始态所有输出关闭",
+      "expr": {"all_outputs_off": true}
+    },
+    {
+      "id": "R1-REACH-FWD-RUN",
+      "kind": "reachability",
+      "description": "正转全压运行（KMF + KM3 短接电阻）可达",
+      "target": {"and": [{"output": "KMF"}, {"output": "KM3"}]}
+    },
+    {
+      "id": "R2-REACH-REV-RUN",
+      "kind": "reachability",
+      "description": "反转全压运行（KMR + KM3 短接电阻）可达",
+      "target": {"and": [{"output": "KMR"}, {"output": "KM3"}]}
+    },
+    {
+      "id": "R3-REACH-FWD-BRAKE",
+      "kind": "reachability",
+      "description": "正转串电阻反接制动（KMR 吸合、KM3 断开）可达",
+      "target": {"and": [{"output": "KMR"}, {"not": {"output": "KM3"}}]}
+    },
+    {
+      "id": "R4-REACH-REV-BRAKE",
+      "kind": "reachability",
+      "description": "反转串电阻反接制动（KMF 吸合、KM3 断开）可达",
+      "target": {"and": [{"output": "KMF"}, {"not": {"output": "KM3"}}]}
+    },
+    {
+      "id": "F1-START-FWD",
+      "kind": "response",
+      "description": "待机停稳且健康时按 SB1 上升沿立即正转运行并短接电阻",
+      "when": {
+        "and": [
+          {"state_is": "IDLE"},
+          {"prev_input": "POWER"},
+          {"prev_input": "SB0"},
+          {"prev_input": "FR"}
+        ]
+      },
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"not": {"input": "KS_REV"}},
+          {"rising_input": "SB1"}
+        ]
+      },
+      "must_reach": {"and": [{"output": "KMF"}, {"output": "KM3"}]},
+      "max_steps": 1
+    },
+    {
+      "id": "F2-START-REV",
+      "kind": "response",
+      "description": "待机停稳且健康时按 SB2 上升沿立即反转运行并短接电阻",
+      "when": {
+        "and": [
+          {"state_is": "IDLE"},
+          {"prev_input": "POWER"},
+          {"prev_input": "SB0"},
+          {"prev_input": "FR"}
+        ]
+      },
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"not": {"input": "KS_FWD"}},
+          {"rising_input": "SB2"}
+        ]
+      },
+      "must_reach": {"and": [{"output": "KMR"}, {"output": "KM3"}]},
+      "max_steps": 1
+    },
+    {
+      "id": "F3-FWD-STOP-BRAKE",
+      "kind": "response",
+      "description": "正转高速运行（KS_FWD=1）按 SB3 停机，经死区投入 KMR 且断开 KM3 串电阻制动",
+      "when": {"and": [{"output": "KMF"}, {"output": "KM3"}]},
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"input": "KS_FWD"},
+          {"not": {"input": "KS_REV"}},
+          {"input": "SB3"}
+        ]
+      },
+      "hold_assumptions": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"input": "KS_FWD"},
+          {"not": {"input": "KS_REV"}},
+          {"not": {"input": "SB1"}},
+          {"not": {"input": "SB2"}}
+        ]
+      },
+      "must_reach": {"and": [{"output": "KMR"}, {"not": {"output": "KM3"}}]},
+      "max_steps": 3
+    },
+    {
+      "id": "F4-REV-STOP-BRAKE",
+      "kind": "response",
+      "description": "反转高速运行（KS_REV=1）按 SB3 停机，经死区投入 KMF 且断开 KM3 串电阻制动",
+      "when": {"and": [{"output": "KMR"}, {"output": "KM3"}]},
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"input": "KS_REV"},
+          {"not": {"input": "KS_FWD"}},
+          {"input": "SB3"}
+        ]
+      },
+      "hold_assumptions": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"input": "KS_REV"},
+          {"not": {"input": "KS_FWD"}},
+          {"not": {"input": "SB1"}},
+          {"not": {"input": "SB2"}}
+        ]
+      },
+      "must_reach": {"and": [{"output": "KMF"}, {"not": {"output": "KM3"}}]},
+      "max_steps": 3
+    },
+    {
+      "id": "F5-FWD-BRAKE-CUTOFF",
+      "kind": "response",
+      "description": "正转反接制动期间 KS_FWD 归零立即切断全部输出",
+      "when": {"and": [{"output": "KMR"}, {"not": {"output": "KM3"}}]},
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"not": {"input": "KS_FWD"}}
+        ]
+      },
+      "must_reach": {"all_outputs_off": true},
+      "max_steps": 1
+    },
+    {
+      "id": "F6-REV-BRAKE-CUTOFF",
+      "kind": "response",
+      "description": "反转反接制动期间 KS_REV 归零立即切断全部输出",
+      "when": {"and": [{"output": "KMF"}, {"not": {"output": "KM3"}}]},
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"not": {"input": "KS_REV"}}
+        ]
+      },
+      "must_reach": {"all_outputs_off": true},
+      "max_steps": 1
+    },
+    {
+      "id": "T1-DEAD-FWD-TO-REV",
+      "kind": "timing",
+      "subtype": "min_delay_between",
+      "description": "KMF 释放至 KMR 吸合至少间隔 300 ms 灭弧死区",
+      "from_event": {"falling_output": "KMF"},
+      "to_event": {"rising_output": "KMR"},
+      "reset_on": {"or": [{"not": {"input": "POWER"}}, {"not": {"input": "SB0"}}, {"not": {"input": "FR"}}]},
+      "min_ms": 300
+    },
+    {
+      "id": "T2-DEAD-REV-TO-FWD",
+      "kind": "timing",
+      "subtype": "min_delay_between",
+      "description": "KMR 释放至 KMF 吸合至少间隔 300 ms 灭弧死区",
+      "from_event": {"falling_output": "KMR"},
+      "to_event": {"rising_output": "KMF"},
+      "reset_on": {"or": [{"not": {"input": "POWER"}}, {"not": {"input": "SB0"}}, {"not": {"input": "FR"}}]},
+      "min_ms": 300
+    },
+    {
+      "id": "T3-FWD-BRAKE-TIMEOUT",
+      "kind": "timing",
+      "subtype": "max_timeout_to",
+      "description": "若 KS_FWD 粘连，正转反接制动须在 1000~5000 ms 内超时强制切除",
+      "from_event": {"and": [{"rising_output": "KMR"}, {"not": {"output": "KM3"}}]},
+      "while_assumptions": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"input": "KS_FWD"},
+          {"not": {"input": "KS_REV"}},
+          {"not": {"input": "SB1"}},
+          {"not": {"input": "SB2"}}
+        ]
+      },
+      "must_reach": {"all_outputs_off": true},
+      "min_ms": 1000,
+      "max_ms": 5000
+    },
+    {
+      "id": "T4-REV-BRAKE-TIMEOUT",
+      "kind": "timing",
+      "subtype": "max_timeout_to",
+      "description": "若 KS_REV 粘连，反转反接制动须在 1000~5000 ms 内超时强制切除",
+      "from_event": {"and": [{"rising_output": "KMF"}, {"not": {"output": "KM3"}}]},
+      "while_assumptions": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"input": "KS_REV"},
+          {"not": {"input": "KS_FWD"}},
+          {"not": {"input": "SB1"}},
+          {"not": {"input": "SB2"}}
+        ]
+      },
+      "must_reach": {"all_outputs_off": true},
+      "min_ms": 1000,
+      "max_ms": 5000
+    }
+  ]
+}

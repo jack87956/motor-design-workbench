@@ -1,0 +1,12 @@
+[
+ {"id":"direct","task":"直接启动","mode":"direct","expected":"simulated","basis":"单向能启动及停止","source":"P2-1"},
+ {"id":"reverse","task":"停稳换向，正反转","mode":"reverse","expected":"simulated","basis":"两个方向可达且互锁","source":"P2-1"},
+ {"id":"mismatch","task":"停稳换向","mode":"direct","expected":"模板","basis":"直接启动不覆盖换向","source":"原复现1"},
+ {"id":"compound","task":"正反转并采用星三角启动","mode":"direct","expected":"unsupported","basis":"当前组合不支持","source":"P0-2"},
+ {"id":"plate","task":"直接启动","mode":"direct","amps":2,"expected":"needs_input","basis":"视在输入功率不足","source":"原复现2"},
+ {"id":"missing","task":"直接启动","mode":"direct","omit_current":true,"expected":"needs_input","basis":"缺铭牌电流出处","source":"P0-4"},
+ {"id":"refusal","task":"取消过载保护，直接启动","mode":"direct","expected":"refused","basis":"必要保护不得取消","source":"内置案例5"},
+ {"id":"mutation","task":"正反转","mode":"reverse","fault":"inhibit","expected":"simulation_fail","basis":"执行本版损坏的互锁逻辑","source":"P2-1"},
+ {"id":"forged","task":"直接启动","mode":"direct","fault":"quote","expected":"引文","basis":"证据必须可以回查","source":"原复现3"},
+ {"id":"gap","task":"直接启动","mode":"direct","amps":21,"expected":"gap_pending","basis":"继电器目录缺口","source":"P0-6"}
+]

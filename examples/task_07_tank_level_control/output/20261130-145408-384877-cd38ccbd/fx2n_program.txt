@@ -1,0 +1,110 @@
+; FX2N IL compiled from Stage 3 spec '24V DC 水箱液位控制与声光报警' (sha256=28a355ac1cd3)
+; Inputs: STOP_OK=X0, HIGH=X1
+; Outputs: FILL=Y0, ALARM=Y1
+; Timers: None
+; States: IDLE=M0, FILLING=M1, ALARM_ON=M2, ALARM_FILL_CUT=M3
+
+; --- 1. 冷启动初始状态建立 ---
+LDI M200
+SET M0
+SET M200
+
+; --- 2. 定时器当前激活区映射（区分 IDLE 与 RUNNING/DONE）---
+
+; --- 3. 按优先级排他评估状态转移 ---
+LD M200
+RST M201
+; T0: priority=10 from=['ALARM_FILL_CUT', 'ALARM_ON', 'FILLING', 'IDLE'] -> ALARM_ON
+LD M0
+OR M1
+OR M2
+OR M3
+ANI M201
+AND X1
+AND X0
+OUT M300
+LD M300
+SET M201
+; T1: priority=10 from=['ALARM_FILL_CUT', 'ALARM_ON', 'FILLING', 'IDLE'] -> ALARM_FILL_CUT
+LD M0
+OR M1
+OR M2
+OR M3
+ANI M201
+AND X1
+ANI X0
+OUT M301
+LD M301
+SET M201
+; T2: priority=10 from=['ALARM_FILL_CUT', 'ALARM_ON', 'FILLING', 'IDLE'] -> FILLING
+LD M0
+OR M1
+OR M2
+OR M3
+ANI M201
+AND X0
+ANI X1
+OUT M302
+LD M302
+SET M201
+; T3: priority=20 from=['ALARM_FILL_CUT', 'ALARM_ON', 'FILLING', 'IDLE'] -> IDLE
+LD M0
+OR M1
+OR M2
+OR M3
+ANI M201
+ANI X1
+ANI X0
+OUT M303
+LD M303
+SET M201
+
+; --- 4. 计算下一扫描周期目标状态锁存 ---
+LD M0
+ANI M201
+OR M303
+OUT M400
+LD M1
+ANI M201
+OR M302
+OUT M401
+LD M2
+ANI M201
+OR M300
+OUT M402
+LD M3
+ANI M201
+OR M301
+OUT M403
+
+; --- 5. 更新状态寄存器与显式复位定时器 ---
+LD M400
+SET M0
+LDI M400
+RST M0
+LD M401
+SET M1
+LDI M401
+RST M1
+LD M402
+SET M2
+LDI M402
+RST M2
+LD M403
+SET M3
+LDI M403
+RST M3
+
+; --- 6. Moore 输出线圈与定时器驱动 ---
+LD M1
+OUT Y0
+LD M2
+OR M3
+OUT Y1
+
+; --- 7. 锁存本周期输入供下一周期边沿检测 ---
+LD X0
+OUT M100
+LD X1
+OUT M101
+END

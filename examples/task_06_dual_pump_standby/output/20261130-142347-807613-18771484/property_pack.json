@@ -1,0 +1,471 @@
+{
+  "environment_assumptions": [],
+  "frozen": true,
+  "pack_id": "pack_dual_pump_standby_v1",
+  "properties": [
+    {
+      "description": "KM1 与 KM2 任意时刻不得同时吸合",
+      "expr": {
+        "not_both": [
+          {
+            "output": "KM1"
+          },
+          {
+            "output": "KM2"
+          }
+        ]
+      },
+      "id": "PROP-DP-MUTEX-01",
+      "kind": "safety"
+    },
+    {
+      "description": "控制电源失电或总急停动作时立即全部断开输出",
+      "expr": {
+        "implies": [
+          {
+            "or": [
+              {
+                "not": {
+                  "input": "POWER"
+                }
+              },
+              {
+                "not": {
+                  "input": "SB0"
+                }
+              }
+            ]
+          },
+          {
+            "all_outputs_off": true
+          }
+        ]
+      },
+      "id": "PROP-DP-HEALTH-OFF-01",
+      "kind": "safety"
+    },
+    {
+      "description": "双泵同时过载（FR1=0 且 FR2=0）时立即全部断开输出",
+      "expr": {
+        "implies": [
+          {
+            "and": [
+              {
+                "not": {
+                  "input": "FR1"
+                }
+              },
+              {
+                "not": {
+                  "input": "FR2"
+                }
+              }
+            ]
+          },
+          {
+            "all_outputs_off": true
+          }
+        ]
+      },
+      "id": "PROP-DP-DUAL-OL-OFF-01",
+      "kind": "safety"
+    },
+    {
+      "description": "恢复供电或急停复位时启动按钮若已按下，保持待机，两泵输出均为 0，直到重新按下启动",
+      "id": "PROP-DP-NO-AUTORESTART-01",
+      "kind": "response",
+      "max_steps": 1,
+      "must_reach": {
+        "and": [
+          {
+            "state_is": "IDLE"
+          },
+          {
+            "all_outputs_off": true
+          }
+        ]
+      },
+      "trigger": {
+        "and": [
+          {
+            "input": "POWER"
+          },
+          {
+            "input": "SB0"
+          },
+          {
+            "input": "SB1"
+          }
+        ]
+      },
+      "when": {
+        "and": [
+          {
+            "all_outputs_off": true
+          },
+          {
+            "or": [
+              {
+                "not": {
+                  "prev_input": "POWER"
+                }
+              },
+              {
+                "not": {
+                  "prev_input": "SB0"
+                }
+              },
+              {
+                "and": [
+                  {
+                    "state_is": "IDLE"
+                  },
+                  {
+                    "prev_input": "SB1"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "description": "停机待机且全部健康时，SB1 上升沿单拍内投入主泵 KM1",
+      "id": "PROP-DP-START-KM1-01",
+      "kind": "response",
+      "max_steps": 1,
+      "must_reach": {
+        "output": "KM1"
+      },
+      "trigger": {
+        "and": [
+          {
+            "input": "FR1"
+          },
+          {
+            "input": "FR2"
+          },
+          {
+            "input": "POWER"
+          },
+          {
+            "input": "SB0"
+          },
+          {
+            "rising_input": "SB1"
+          }
+        ]
+      },
+      "when": {
+        "and": [
+          {
+            "all_outputs_off": true
+          },
+          {
+            "prev_input": "POWER"
+          },
+          {
+            "prev_input": "SB0"
+          },
+          {
+            "state_is": "IDLE"
+          }
+        ]
+      }
+    },
+    {
+      "description": "KM1 单独运行（无 KM2）态可达",
+      "id": "PROP-DP-REACH-KM1-01",
+      "kind": "reachability",
+      "target": {
+        "and": [
+          {
+            "not": {
+              "output": "KM2"
+            }
+          },
+          {
+            "output": "KM1"
+          }
+        ]
+      }
+    },
+    {
+      "description": "KM2 单独运行（无 KM1）态可达，即主泵过载后经死区切换态",
+      "id": "PROP-DP-REACH-KM2-01",
+      "kind": "reachability",
+      "target": {
+        "and": [
+          {
+            "not": {
+              "output": "KM1"
+            }
+          },
+          {
+            "output": "KM2"
+          }
+        ]
+      }
+    },
+    {
+      "description": "主泵运行中 FR1 下降、FR2 仍健康时单拍内断开 KM1（切换死区开始）",
+      "id": "PROP-DP-FR1-OPEN-01",
+      "kind": "response",
+      "max_steps": 1,
+      "must_reach": {
+        "all_outputs_off": true
+      },
+      "trigger": {
+        "and": [
+          {
+            "input": "FR2"
+          },
+          {
+            "input": "POWER"
+          },
+          {
+            "input": "SB0"
+          },
+          {
+            "falling_input": "FR1"
+          }
+        ]
+      },
+      "when": {
+        "and": [
+          {
+            "output": "KM1"
+          },
+          {
+            "prev_input": "FR1"
+          },
+          {
+            "prev_input": "POWER"
+          },
+          {
+            "prev_input": "SB0"
+          }
+        ]
+      }
+    },
+    {
+      "description": "KM1 断开后至少 2000 ms 死区方可投入 KM2；仅 POWER=0 或 SB0=0 可复位该计时",
+      "from_event": {
+        "falling_output": "KM1"
+      },
+      "id": "PROP-DP-DEADTIME-01",
+      "kind": "timing",
+      "min_ms": 2000,
+      "reset_on": {
+        "or": [
+          {
+            "not": {
+              "input": "POWER"
+            }
+          },
+          {
+            "not": {
+              "input": "SB0"
+            }
+          }
+        ]
+      },
+      "subtype": "min_delay_between",
+      "to_event": {
+        "rising_output": "KM2"
+      }
+    },
+    {
+      "id": "PROP-DP-TAKEOVER-01",
+      "kind": "response",
+      "description": "主泵过载断开后，只要电源、总急停回路和备泵热保护持续健康，死区到期后备泵必须吸合",
+      "when": {
+        "and": [
+          {
+            "output": "KM1"
+          },
+          {
+            "prev_input": "FR1"
+          },
+          {
+            "prev_input": "POWER"
+          },
+          {
+            "prev_input": "SB0"
+          }
+        ]
+      },
+      "trigger": {
+        "and": [
+          {
+            "input": "FR2"
+          },
+          {
+            "input": "POWER"
+          },
+          {
+            "input": "SB0"
+          },
+          {
+            "falling_input": "FR1"
+          }
+        ]
+      },
+      "hold_assumptions": {
+        "and": [
+          {
+            "input": "POWER"
+          },
+          {
+            "input": "SB0"
+          },
+          {
+            "input": "FR2"
+          }
+        ]
+      },
+      "must_reach": {
+        "and": [
+          {
+            "output": "KM2"
+          },
+          {
+            "not": {
+              "output": "KM1"
+            }
+          }
+        ]
+      },
+      "max_steps": 3
+    },
+    {
+      "id": "PROP-DP-FR1-PROTECT",
+      "kind": "safety",
+      "description": "1 号泵热保护动作当拍撤销本泵吸合命令",
+      "expr": {
+        "implies": [
+          {
+            "not": {
+              "input": "FR1"
+            }
+          },
+          {
+            "not": {
+              "output": "KM1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "PROP-DP-FR2-PROTECT",
+      "kind": "safety",
+      "description": "2 号泵热保护动作当拍撤销本泵吸合命令",
+      "expr": {
+        "implies": [
+          {
+            "not": {
+              "input": "FR2"
+            }
+          },
+          {
+            "not": {
+              "output": "KM2"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "required_inputs": [
+    "POWER",
+    "SB0",
+    "FR1",
+    "FR2",
+    "SB1"
+  ],
+  "required_outputs": [
+    "KM1",
+    "KM2"
+  ],
+  "requirements": [
+    {
+      "criticality": "safety",
+      "id": "REQ-DP-SAFE-01",
+      "property_ids": [
+        "PROP-DP-MUTEX-01"
+      ],
+      "quote": "任意可达状态下，主泵 KM1 与备泵 KM2 严禁同时吸合。"
+    },
+    {
+      "criticality": "safety",
+      "id": "REQ-DP-SAFE-02",
+      "property_ids": [
+        "PROP-DP-HEALTH-OFF-01",
+        "PROP-DP-DUAL-OL-OFF-01"
+      ],
+      "quote": "POWER=0、SB0=0 或双泵同时过载（FR1=0 且 FR2=0）时必须立即全部断开输出。"
+    },
+    {
+      "criticality": "safety",
+      "id": "REQ-DP-SAFE-03",
+      "property_ids": [
+        "PROP-DP-NO-AUTORESTART-01"
+      ],
+      "quote": "失电或急停复位恢复健康后，即使 SB1 仍保持按下也禁止自动重启。"
+    },
+    {
+      "criticality": "functional",
+      "id": "REQ-DP-FUNC-01",
+      "property_ids": [
+        "PROP-DP-START-KM1-01"
+      ],
+      "quote": "待机停机且全部健康时按下 SB1 上升沿应投入主泵 KM1。"
+    },
+    {
+      "criticality": "functional",
+      "id": "REQ-DP-FUNC-02",
+      "property_ids": [
+        "PROP-DP-REACH-KM1-01",
+        "PROP-DP-REACH-KM2-01"
+      ],
+      "quote": "KM1 单独运行态及 KM2 单独运行态均须可达。"
+    },
+    {
+      "criticality": "safety",
+      "id": "REQ-DP-SAFE-04",
+      "property_ids": [
+        "PROP-DP-FR1-OPEN-01"
+      ],
+      "quote": "主泵运行中遇 FR1=0（而 FR2=1）时立即断开 KM1。"
+    },
+    {
+      "criticality": "timing",
+      "id": "REQ-DP-TIME-01",
+      "property_ids": [
+        "PROP-DP-DEADTIME-01",
+        "PROP-DP-TAKEOVER-01"
+      ],
+      "quote": "KM1 断开后切换投入 KM2 前须经历至少 2000 ms 切换死区延时（仅 POWER=0 或 SB0=0 可复位计时）；主泵运行中遇 FR1=0（而 FR2=1）时立即断开 KM1，经 >=2000 ms 死区后投入 KM2。"
+    },
+    {
+      "id": "REQ-DP-FR1-PROTECT",
+      "criticality": "safety",
+      "property_ids": [
+        "PROP-DP-FR1-PROTECT"
+      ],
+      "quote": "FR1 为 1 号泵热保护，单泵过载时应撤销对应泵的接触器命令。"
+    },
+    {
+      "id": "REQ-DP-FR2-PROTECT",
+      "criticality": "safety",
+      "property_ids": [
+        "PROP-DP-FR2-PROTECT"
+      ],
+      "quote": "FR2 为 2 号泵热保护，单泵过载时应撤销对应泵的接触器命令。"
+    }
+  ],
+  "schema_version": 1,
+  "title": "一用一备双水泵自动切换冻结验收性质包"
+}

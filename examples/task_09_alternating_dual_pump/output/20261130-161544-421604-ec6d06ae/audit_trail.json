@@ -1,0 +1,423 @@
+[
+  {
+    "round": 1,
+    "spec_sha256": "ec1b30052ef2d4ea81a78efee9f88f945e1fdd3cf48a37ba05da100ee30aaea6",
+    "pack_sha256": "3c4bc080a06a167843643d6b0fb86a953c7ea7badf1c5814ab9c911a981fc3ee",
+    "pack_tamper_attempt": false,
+    "passed": true,
+    "reason_codes": [],
+    "diff_from_prev": "(initial candidate)",
+    "candidate_spec": {
+      "schema_version": 1,
+      "name": "双泵轮换与三次过载闭锁",
+      "description": "互斥直接启动，正常停机轮换，过载后备泵延时接替",
+      "inputs": [
+        {
+          "id": "POWER",
+          "label": "控制电源健康"
+        },
+        {
+          "id": "SB0",
+          "label": "急停常闭回路健康"
+        },
+        {
+          "id": "FR1",
+          "label": "1 号泵热继电器健康"
+        },
+        {
+          "id": "FR2",
+          "label": "2 号泵热继电器健康"
+        },
+        {
+          "id": "SB1",
+          "label": "启动按钮"
+        },
+        {
+          "id": "SB2",
+          "label": "正常停机按钮"
+        },
+        {
+          "id": "RST",
+          "label": "闭锁复位按钮"
+        }
+      ],
+      "outputs": [
+        "KM1",
+        "KM2"
+      ],
+      "timers": [
+        {
+          "id": "T_DEAD",
+          "preset_ms": 2000,
+          "description": "故障泵释放后的切换死区"
+        }
+      ],
+      "counters": [
+        {
+          "id": "C_FAULT",
+          "preset": 3,
+          "description": "过载累计闭锁"
+        },
+        {
+          "id": "C_ALT",
+          "preset": 1,
+          "description": "下一次优先启动 2 号泵标志"
+        },
+        {
+          "id": "C_PRELOCK",
+          "preset": 2,
+          "description": "两次热过载后预先使能第三次事件的同拍闭锁"
+        }
+      ],
+      "initial_state": "IDLE",
+      "states": [
+        {
+          "id": "IDLE",
+          "outputs": []
+        },
+        {
+          "id": "RUN_1",
+          "outputs": [
+            "KM1"
+          ]
+        },
+        {
+          "id": "RUN_2",
+          "outputs": [
+            "KM2"
+          ]
+        },
+        {
+          "id": "WAIT_1",
+          "outputs": [],
+          "active_timers": [
+            "T_DEAD"
+          ]
+        },
+        {
+          "id": "WAIT_2",
+          "outputs": [],
+          "active_timers": [
+            "T_DEAD"
+          ]
+        },
+        {
+          "id": "FAULT_LOCKOUT",
+          "outputs": []
+        }
+      ],
+      "transitions": [
+        {
+          "id": "FAULT_LIMIT",
+          "from": [
+            "IDLE",
+            "RUN_1",
+            "RUN_2",
+            "WAIT_1",
+            "WAIT_2"
+          ],
+          "to": "FAULT_LOCKOUT",
+          "priority": 0,
+          "guard": {
+            "counters_done": [
+              "C_FAULT"
+            ]
+          }
+        },
+        {
+          "id": "POWER_OR_STOP",
+          "from": [
+            "RUN_1",
+            "RUN_2",
+            "WAIT_1",
+            "WAIT_2"
+          ],
+          "to": "IDLE",
+          "priority": 1,
+          "guard": {
+            "any_false": [
+              "POWER",
+              "SB0"
+            ]
+          }
+        },
+        {
+          "id": "RESET_LOCKOUT",
+          "from": "FAULT_LOCKOUT",
+          "to": "IDLE",
+          "priority": 5,
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0",
+              "FR1",
+              "FR2"
+            ],
+            "prev_all_true": [
+              "POWER",
+              "SB0"
+            ],
+            "rising": [
+              "RST"
+            ]
+          },
+          "reset_counters": [
+            "C_FAULT",
+            "C_PRELOCK"
+          ]
+        },
+        {
+          "id": "STOP_WAIT",
+          "from": [
+            "WAIT_1",
+            "WAIT_2"
+          ],
+          "to": "IDLE",
+          "priority": 4,
+          "guard": {
+            "all_true": [
+              "SB2"
+            ]
+          }
+        },
+        {
+          "id": "TRIP_1",
+          "from": "RUN_1",
+          "to": "WAIT_2",
+          "priority": 2,
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0"
+            ],
+            "all_false": [
+              "FR1"
+            ],
+            "counters_not_done": [
+              "C_PRELOCK"
+            ]
+          },
+          "inc_counters": [
+            "C_FAULT",
+            "C_PRELOCK"
+          ]
+        },
+        {
+          "id": "NORMAL_STOP_1",
+          "from": "RUN_1",
+          "to": "IDLE",
+          "priority": 4,
+          "guard": {
+            "all_true": [
+              "SB2"
+            ]
+          },
+          "inc_counters": [
+            "C_ALT"
+          ]
+        },
+        {
+          "id": "START_1",
+          "from": "IDLE",
+          "to": "RUN_1",
+          "priority": 10,
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0",
+              "FR1"
+            ],
+            "prev_all_true": [
+              "POWER",
+              "SB0"
+            ],
+            "all_false": [
+              "SB2"
+            ],
+            "rising": [
+              "SB1"
+            ],
+            "counters_not_done": [
+              "C_FAULT",
+              "C_ALT"
+            ]
+          }
+        },
+        {
+          "id": "DEADTIME_TO_1",
+          "from": "WAIT_1",
+          "to": "RUN_1",
+          "priority": 10,
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0",
+              "FR1"
+            ],
+            "all_false": [
+              "SB2"
+            ],
+            "timers_done": [
+              "T_DEAD"
+            ],
+            "counters_not_done": [
+              "C_FAULT"
+            ]
+          }
+        },
+        {
+          "id": "TRIP_2",
+          "from": "RUN_2",
+          "to": "WAIT_1",
+          "priority": 2,
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0"
+            ],
+            "all_false": [
+              "FR2"
+            ],
+            "counters_not_done": [
+              "C_PRELOCK"
+            ]
+          },
+          "inc_counters": [
+            "C_FAULT",
+            "C_PRELOCK"
+          ]
+        },
+        {
+          "id": "NORMAL_STOP_2",
+          "from": "RUN_2",
+          "to": "IDLE",
+          "priority": 4,
+          "guard": {
+            "all_true": [
+              "SB2"
+            ]
+          },
+          "reset_counters": [
+            "C_ALT"
+          ]
+        },
+        {
+          "id": "START_2",
+          "from": "IDLE",
+          "to": "RUN_2",
+          "priority": 10,
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0",
+              "FR2"
+            ],
+            "prev_all_true": [
+              "POWER",
+              "SB0"
+            ],
+            "all_false": [
+              "SB2"
+            ],
+            "rising": [
+              "SB1"
+            ],
+            "counters_not_done": [
+              "C_FAULT"
+            ],
+            "counters_done": [
+              "C_ALT"
+            ]
+          }
+        },
+        {
+          "id": "DEADTIME_TO_2",
+          "from": "WAIT_2",
+          "to": "RUN_2",
+          "priority": 10,
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0",
+              "FR2"
+            ],
+            "all_false": [
+              "SB2"
+            ],
+            "timers_done": [
+              "T_DEAD"
+            ],
+            "counters_not_done": [
+              "C_FAULT"
+            ]
+          }
+        },
+        {
+          "id": "FINAL_TRIP_1",
+          "from": "RUN_1",
+          "to": "FAULT_LOCKOUT",
+          "priority": 2,
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0"
+            ],
+            "all_false": [
+              "FR1"
+            ],
+            "counters_not_done": [
+              "C_FAULT"
+            ],
+            "counters_done": [
+              "C_PRELOCK"
+            ]
+          },
+          "inc_counters": [
+            "C_FAULT",
+            "C_PRELOCK"
+          ]
+        },
+        {
+          "id": "FINAL_TRIP_2",
+          "from": "RUN_2",
+          "to": "FAULT_LOCKOUT",
+          "priority": 2,
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0"
+            ],
+            "all_false": [
+              "FR2"
+            ],
+            "counters_not_done": [
+              "C_FAULT"
+            ],
+            "counters_done": [
+              "C_PRELOCK"
+            ]
+          },
+          "inc_counters": [
+            "C_FAULT",
+            "C_PRELOCK"
+          ]
+        }
+      ]
+    },
+    "feedback": {
+      "passed": true,
+      "reason_codes": [],
+      "schema_errors": [],
+      "interface_errors": [],
+      "failed_properties": [],
+      "failed_requirements": []
+    },
+    "stats": {
+      "reachable_nodes": 216,
+      "legal_inputs": 128,
+      "properties_checked": 26,
+      "requirements_total": 7,
+      "requirements_passed": 7
+    }
+  }
+]

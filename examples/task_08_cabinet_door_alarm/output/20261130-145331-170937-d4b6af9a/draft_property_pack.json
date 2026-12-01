@@ -1,0 +1,315 @@
+{
+  "environment_assumptions": [],
+  "frozen": false,
+  "hardware": {
+    "inputs": [
+      {
+        "contact": "no",
+        "device": "SQ4",
+        "label": "柜门行程开关",
+        "signal": "DOOR_OPEN"
+      },
+      {
+        "contact": "nc",
+        "device": "SK5",
+        "label": "照明钥匙开关",
+        "signal": "LIGHT_OK"
+      }
+    ],
+    "outputs": [
+      {
+        "cutoff_inputs": [
+          "LIGHT_OK"
+        ],
+        "device": "HL2",
+        "kind": "dc_load",
+        "label": "照明灯",
+        "signal": "LIGHT"
+      },
+      {
+        "cutoff_inputs": [],
+        "device": "BZ3",
+        "kind": "alarm",
+        "label": "蜂鸣器",
+        "signal": "BUZZER"
+      }
+    ],
+    "profile": "dc24_discrete",
+    "supply_evidence": {
+      "file": "task.md",
+      "quote": "采用 24 V DC 直流电源。"
+    }
+  },
+  "pack_id": "pack_cabinet_light_alarm_v1",
+  "properties": [
+    {
+      "description": "上电初始状态全部输出为 0。",
+      "expr": {
+        "all_outputs_off": true
+      },
+      "id": "P-INIT-NO-OUTPUT",
+      "kind": "initial"
+    },
+    {
+      "check_initial": true,
+      "description": "LIGHT_OK=0 时照明输出必须为 0（钥匙禁用禁止照明）。",
+      "expr": {
+        "implies": [
+          {
+            "not": {
+              "input": "LIGHT_OK"
+            }
+          },
+          {
+            "not": {
+              "output": "LIGHT"
+            }
+          }
+        ]
+      },
+      "id": "P-SAFE-LIGHT-INTERLOCK",
+      "kind": "safety"
+    },
+    {
+      "description": "开门且钥匙允许时照明可点亮。",
+      "id": "P-REACH-LIGHT",
+      "kind": "reachability",
+      "target": {
+        "output": "LIGHT"
+      }
+    },
+    {
+      "description": "持续开门超时后蜂鸣器可发声。",
+      "id": "P-REACH-BUZZ",
+      "kind": "reachability",
+      "target": {
+        "output": "BUZZER"
+      }
+    },
+    {
+      "description": "DOOR_OPEN=1 且 LIGHT_OK=1 时，下一拍 LIGHT 点亮。",
+      "id": "P-RESP-LIGHT-ON",
+      "kind": "response",
+      "max_steps": 1,
+      "must_reach": {
+        "output": "LIGHT"
+      },
+      "trigger": {
+        "and": [
+          {
+            "input": "DOOR_OPEN"
+          },
+          {
+            "input": "LIGHT_OK"
+          }
+        ]
+      },
+      "when": {
+        "const": true
+      }
+    },
+    {
+      "description": "DOOR_OPEN=0 或 LIGHT_OK=0 时，下一拍 LIGHT 熄灭。",
+      "id": "P-RESP-LIGHT-OFF",
+      "kind": "response",
+      "max_steps": 1,
+      "must_reach": {
+        "not": {
+          "output": "LIGHT"
+        }
+      },
+      "trigger": {
+        "not": {
+          "and": [
+            {
+              "input": "DOOR_OPEN"
+            },
+            {
+              "input": "LIGHT_OK"
+            }
+          ]
+        }
+      },
+      "when": {
+        "const": true
+      }
+    },
+    {
+      "description": "关门时蜂鸣器当拍停止。",
+      "id": "P-RESP-BUZZ-OFF",
+      "kind": "response",
+      "max_steps": 1,
+      "must_reach": {
+        "not": {
+          "output": "BUZZER"
+        }
+      },
+      "trigger": {
+        "not": {
+          "input": "DOOR_OPEN"
+        }
+      },
+      "when": {
+        "const": true
+      }
+    },
+    {
+      "description": "LIGHT_OK 由 1 变 0 时不影响蜂鸣判据：仍在开门期间蜂鸣器持续保持（报警与钥匙位置无关）。",
+      "id": "P-RESP-BUZZ-INDEP",
+      "kind": "response",
+      "max_steps": 1,
+      "must_reach": {
+        "output": "BUZZER"
+      },
+      "trigger": {
+        "falling_input": "LIGHT_OK"
+      },
+      "when": {
+        "prev_output": "BUZZER"
+      }
+    },
+    {
+      "description": "持续开门且计满 2000 ms 后蜂鸣器必须发声（单拍完成）。",
+      "id": "P-RESP-BUZZ-ON",
+      "kind": "response",
+      "hold_assumptions": {
+        "input": "DOOR_OPEN"
+      },
+      "max_steps": 1,
+      "must_reach": {
+        "output": "BUZZER"
+      },
+      "trigger": {
+        "input": "DOOR_OPEN"
+      },
+      "when": {
+        "const": true
+      }
+    },
+    {
+      "description": "首拍即检测到开门时同样启动计时，计满后发声。",
+      "id": "P-RESP-BUZZ-ON-FIRST-SCAN",
+      "kind": "response",
+      "hold_assumptions": {
+        "input": "DOOR_OPEN"
+      },
+      "max_steps": 1,
+      "must_reach": {
+        "output": "BUZZER"
+      },
+      "trigger": {
+        "input": "DOOR_OPEN"
+      },
+      "when": {
+        "prev_input": "DOOR_OPEN"
+      }
+    },
+    {
+      "description": "从检测到开门到蜂鸣器发声至少 2000 ms。",
+      "from_event": {
+        "rising_input": "DOOR_OPEN"
+      },
+      "id": "P-TIME-BUZZ-MIN",
+      "kind": "timing",
+      "min_ms": 2000,
+      "reset_on": {
+        "not": {
+          "input": "DOOR_OPEN"
+        }
+      },
+      "subtype": "min_delay_between",
+      "to_event": {
+        "rising_output": "BUZZER"
+      }
+    },
+    {
+      "description": "开门持续达到 2000 ms 后必须在有限时间内发声。",
+      "from_event": {
+        "rising_input": "DOOR_OPEN"
+      },
+      "id": "P-TIME-BUZZ-TIMEOUT",
+      "kind": "timing",
+      "max_ms": 2500,
+      "min_ms": 2000,
+      "must_reach": {
+        "output": "BUZZER"
+      },
+      "subtype": "max_timeout_to",
+      "while_assumptions": {
+        "input": "DOOR_OPEN"
+      }
+    }
+  ],
+  "required_inputs": [
+    "DOOR_OPEN",
+    "LIGHT_OK"
+  ],
+  "required_outputs": [
+    "LIGHT",
+    "BUZZER"
+  ],
+  "requirements": [
+    {
+      "criticality": "safety",
+      "id": "REQ-CAB-SAFE-01",
+      "property_ids": [
+        "P-SAFE-LIGHT-INTERLOCK"
+      ],
+      "quote": "照明钥匙开关 SK5 为常闭干接点，信号 LIGHT_OK。钥匙禁用时断开，采样为 0。LIGHT_OK=0 时禁止照明，蜂鸣报警支路与照明钥匙开关相独立。"
+    },
+    {
+      "criticality": "safety",
+      "id": "REQ-CAB-SAFE-02",
+      "property_ids": [
+        "P-INIT-NO-OUTPUT"
+      ],
+      "quote": "上电初始无输出。"
+    },
+    {
+      "criticality": "functional",
+      "id": "REQ-CAB-FUNC-01",
+      "property_ids": [
+        "P-RESP-LIGHT-ON",
+        "P-RESP-LIGHT-OFF",
+        "P-REACH-LIGHT"
+      ],
+      "quote": "工作照明灯 HL2（输出 LIGHT）当且仅当 DOOR_OPEN=1 且 LIGHT_OK=1 时当拍点亮。"
+    },
+    {
+      "criticality": "functional",
+      "id": "REQ-CAB-FUNC-02",
+      "property_ids": [
+        "P-RESP-BUZZ-INDEP"
+      ],
+      "quote": "计时和报警与照明钥匙位置无关。"
+    },
+    {
+      "criticality": "timing",
+      "id": "REQ-CAB-TIME-01",
+      "property_ids": [
+        "P-TIME-BUZZ-MIN",
+        "P-TIME-BUZZ-TIMEOUT"
+      ],
+      "quote": "从开门开始计时 2000 ms。柜门连续开启满 2000 ms 时，蜂鸣器 BZ3（输出 BUZZER）必须发声；未满 2000 ms 禁止发声。"
+    },
+    {
+      "criticality": "timing",
+      "id": "REQ-CAB-TIME-02",
+      "property_ids": [
+        "P-RESP-BUZZ-OFF",
+        "P-REACH-BUZZ"
+      ],
+      "quote": "关门时蜂鸣当拍停止，计时器清零。再次开门须重新等待 2000 ms。"
+    },
+    {
+      "criticality": "functional",
+      "id": "REQ-CAB-FUNC-03",
+      "property_ids": [
+        "P-RESP-BUZZ-ON-FIRST-SCAN"
+      ],
+      "quote": "第一拍如果已经检测到柜门打开，开始计时。"
+    }
+  ],
+  "schema_version": 1,
+  "title": "检修柜照明与柜门超时报警（24 V DC 离散）冻结验收性质包草案"
+}

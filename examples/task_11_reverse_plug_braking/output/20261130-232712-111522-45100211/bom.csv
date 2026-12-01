@@ -1,0 +1,20 @@
+﻿器件,数量,规格,依据
+QF,1,NSX100F TM40D（目录候选）,持续热校验 ≥ 37.625 A，教学瞬时阈值约 10 × In 且高于普通冷启动尖峰 195.65 A（不含反接制动 s ≈ 2 冲击工况，反接制动瞬动整定与 AC-4 配合须另行独立核定）。https://download.se.com/files?filename=Catalog&p_Doc_Ref=LVPED221001EN
+KMF,1,LC1D32 系列，AC-3；线圈后缀按控制电源核定,https://download.se.com/files?p_Doc_Ref=ZXPTESYSMOTOR
+KMR,1,LC1D32 系列，AC-3；线圈后缀按控制电源核定,https://download.se.com/files?p_Doc_Ref=ZXPTESYSMOTOR
+KM3,1,LC1D32 系列，AC-3；线圈后缀按控制电源核定,https://download.se.com/files?p_Doc_Ref=ZXPTESYSMOTOR
+R,1,三相反接制动限流电阻（本轮计算教学参考约 2.92 Ω/相，实际阻值与短时热容量待核）,按相电压 219.4 V、限流至约 2.5 × In（75.25 A）作教学估算得每相约 2.92 Ω；实际阻值与短时热容量须按电机等效电路与飞轮惯量核定。 绑定电机 M1（30.1 A，来源 materials/nameplate.md）。
+FR,1,LRD32，23–32 A / LRD340，30–40 A；候选待核,https://download.se.com/files?filename=Catalog&p_Doc_Ref=MKTED210011EN、https://download.se.com/files?filename=Catalog&p_Doc_Ref=MKTED210011EN；排序仅用于展示，实际安装、整定及配合待核
+M1,1,三相异步电机 15 kW / 380 V / 30.1 A,采用适用工况铭牌线电流。引文见 materials/nameplate.md。
+QF1,1,GV2ME32，整定范围 24–32 A,以铭牌或估算的额定电流 30.1 A 核对整定范围。分断能力与厂家配合表待现场核定。https://productinfo.se.com/8536db0901_motorcontrolsolutions_db/viewer?docidentity=GroupMotorInstallations-0C5D41EF&extension=xml&lang=en&manualidentity=DocumentTypeProductCategoryRangeNam-0C59FEDE
+PLC,1,FX2N DI>=8 DO>=3 含定时器,spec:reverse_motor_speed_plug_braking
+POWER,1,按钮/开关/故障辅助触点,spec:inputs[X0]
+SB0,1,按钮/开关/故障辅助触点,spec:inputs[X1]
+SB1,1,按钮/开关/故障辅助触点,spec:inputs[X3]
+SB2,1,按钮/开关/故障辅助触点,spec:inputs[X4]
+SB3,1,按钮/开关/故障辅助触点,spec:inputs[X5]
+KS_FWD,1,速度继电器常开触点（与电机同轴安装，动作/复位转速整定待核）,spec:inputs[X6]
+KS_REV,1,速度继电器常开触点（与电机同轴安装，动作/复位转速整定待核）,spec:inputs[X7]
+MI,1,接触器电气/机械互锁附件,spec:reverse_motor_speed_plug_braking:mutex
+W_MAIN,1,铜芯 10 mm²（教学参考）,按 37.625 A 查教学载流量表。敷设方式、温度与压降待现场复核。
+W1,1,铜芯 10 mm²（教学参考）,按 37.625 A 查教学载流量表。敷设方式、温度与压降待现场复核。

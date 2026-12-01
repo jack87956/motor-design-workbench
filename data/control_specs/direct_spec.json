@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "name": "direct_start_v1",
+  "description": "单向直接启动控制规格（纯数据声明）",
+  "inputs": [
+    {"id": "POWER", "label": "控制电源健康"},
+    {"id": "SB0", "label": "停止常闭健康"},
+    {"id": "FR", "label": "热继电器健康"},
+    {"id": "SB1", "label": "启动按钮"}
+  ],
+  "outputs": ["KM1"],
+  "timers": [],
+  "states": [
+    {"id": "STOPPED", "outputs": []},
+    {"id": "RUNNING", "outputs": ["KM1"]}
+  ],
+  "initial_state": "STOPPED",
+  "transitions": [
+    {
+      "id": "safety_stop",
+      "from": "*",
+      "to": "STOPPED",
+      "priority": 0,
+      "guard": {"any_false": ["POWER", "SB0", "FR"]}
+    },
+    {
+      "id": "start_direct",
+      "from": "STOPPED",
+      "to": "RUNNING",
+      "priority": 10,
+      "guard": {
+        "rising": ["SB1"],
+        "all_true": ["POWER", "SB0", "FR"],
+        "prev_all_true": ["POWER", "SB0", "FR"]
+      }
+    }
+  ]
+}

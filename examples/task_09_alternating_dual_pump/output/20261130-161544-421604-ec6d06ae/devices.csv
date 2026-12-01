@@ -1,0 +1,23 @@
+﻿器件,角色,说明
+SUPPLY,boundary,电源/边界端口
+QF,breaker,NSX100F TM25D（目录候选）
+KM1,contactor,LC1D18 系列，AC-3；线圈后缀按控制电源核定
+FR1,thermal,LRD21，12–18 A；候选待核
+M1,motor,三相异步电机 7.5 kW / 380 V / 15.2 A
+QF1,breaker,GV2ME20，整定范围 13–18 A
+KM2,contactor,LC1D18 系列，AC-3；线圈后缀按控制电源核定
+FR2,thermal,LRD21，12–18 A；候选待核
+M2,motor,三相异步电机 7.5 kW / 380 V / 15.2 A
+QF2,breaker,GV2ME20，整定范围 13–18 A
+CONTROL,boundary,电源/边界端口
+INPUT_SUPPLY,boundary,电源/边界端口
+PLC,plc,FX2N DI>=7 DO>=2 含定时器
+POWER,button,按钮/开关/故障辅助触点
+SB0,emergency,按钮/开关/故障辅助触点
+SB1,button,按钮/开关/故障辅助触点
+SB2,button,按钮/开关/故障辅助触点
+RST,button,按钮/开关/故障辅助触点
+MI,interlock,接触器电气/机械互锁附件
+W_MAIN,wire,铜芯 2.5 mm²（教学参考）
+W1,wire,铜芯 2.5 mm²（教学参考）
+W2,wire,铜芯 2.5 mm²（教学参考）

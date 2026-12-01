@@ -1,0 +1,491 @@
+[
+  {
+    "round": 1,
+    "spec_sha256": "bd4f6659ea12a4e035c9f34d41b65296b30be60c487d3875e7a2bc04aa2e637c",
+    "pack_sha256": "35869f4ff26de87865265a6adcf3d1d2e3e07538392c2dcaa4837fd9c398e1db",
+    "pack_tamper_attempt": false,
+    "passed": true,
+    "reason_codes": [],
+    "diff_from_prev": "(initial candidate)",
+    "candidate_spec": {
+      "schema_version": 1,
+      "name": "reverse_motor_speed_plug_braking",
+      "description": "15 kW 正反转双向串电阻反接制动（KMF/KMR 换相 + KM3 运行短接电阻 R + KS_FWD/KS_REV 零速切除与粘连超时保护）",
+      "inputs": [
+        {
+          "id": "POWER",
+          "label": "控制电源健康"
+        },
+        {
+          "id": "SB0",
+          "label": "总急停常闭健康"
+        },
+        {
+          "id": "FR",
+          "label": "热继电器健康"
+        },
+        {
+          "id": "SB1",
+          "label": "正转启动按钮"
+        },
+        {
+          "id": "SB2",
+          "label": "反转启动按钮"
+        },
+        {
+          "id": "SB3",
+          "label": "停机反接制动按钮"
+        },
+        {
+          "id": "KS_FWD",
+          "label": "正转速度继电器触点"
+        },
+        {
+          "id": "KS_REV",
+          "label": "反转速度继电器触点"
+        }
+      ],
+      "outputs": [
+        "KMF",
+        "KMR",
+        "KM3"
+      ],
+      "timers": [
+        {
+          "id": "T_DEAD",
+          "preset_ms": 300,
+          "description": "正反换相灭弧死区"
+        },
+        {
+          "id": "T_BRAKE_MAX",
+          "preset_ms": 3000,
+          "description": "速度继电器粘连超时强制切除"
+        }
+      ],
+      "states": [
+        {
+          "id": "IDLE",
+          "outputs": [],
+          "active_timers": []
+        },
+        {
+          "id": "STOP_DEAD",
+          "outputs": [],
+          "active_timers": [
+            "T_DEAD"
+          ]
+        },
+        {
+          "id": "FWD_RUN",
+          "outputs": [
+            "KMF",
+            "KM3"
+          ],
+          "active_timers": []
+        },
+        {
+          "id": "REV_RUN",
+          "outputs": [
+            "KMR",
+            "KM3"
+          ],
+          "active_timers": []
+        },
+        {
+          "id": "FWD_BRAKE_DEAD",
+          "outputs": [],
+          "active_timers": [
+            "T_DEAD"
+          ]
+        },
+        {
+          "id": "FWD_BRAKE",
+          "outputs": [
+            "KMR"
+          ],
+          "active_timers": [
+            "T_BRAKE_MAX"
+          ]
+        },
+        {
+          "id": "REV_BRAKE_DEAD",
+          "outputs": [],
+          "active_timers": [
+            "T_DEAD"
+          ]
+        },
+        {
+          "id": "REV_BRAKE",
+          "outputs": [
+            "KMF"
+          ],
+          "active_timers": [
+            "T_BRAKE_MAX"
+          ]
+        }
+      ],
+      "initial_state": "IDLE",
+      "transitions": [
+        {
+          "id": "fault_stop_energized",
+          "from": [
+            "FWD_RUN",
+            "REV_RUN",
+            "FWD_BRAKE",
+            "REV_BRAKE",
+            "FWD_BRAKE_DEAD",
+            "REV_BRAKE_DEAD",
+            "STOP_DEAD"
+          ],
+          "to": "STOP_DEAD",
+          "priority": 0,
+          "reset_timers": [
+            "T_DEAD"
+          ],
+          "guard": {
+            "any_false": [
+              "POWER",
+              "SB0",
+              "FR"
+            ]
+          }
+        },
+        {
+          "id": "fault_hold_idle",
+          "from": [
+            "IDLE"
+          ],
+          "to": "IDLE",
+          "priority": 0,
+          "guard": {
+            "any_false": [
+              "POWER",
+              "SB0",
+              "FR"
+            ]
+          }
+        },
+        {
+          "id": "fwd_brake_zero_cutoff",
+          "from": [
+            "FWD_BRAKE"
+          ],
+          "to": "STOP_DEAD",
+          "priority": 1,
+          "reset_timers": [
+            "T_DEAD"
+          ],
+          "guard": {
+            "all_false": [
+              "KS_FWD"
+            ]
+          }
+        },
+        {
+          "id": "rev_brake_zero_cutoff",
+          "from": [
+            "REV_BRAKE"
+          ],
+          "to": "STOP_DEAD",
+          "priority": 1,
+          "reset_timers": [
+            "T_DEAD"
+          ],
+          "guard": {
+            "all_false": [
+              "KS_REV"
+            ]
+          }
+        },
+        {
+          "id": "fwd_brake_stuck_timeout",
+          "from": [
+            "FWD_BRAKE"
+          ],
+          "to": "STOP_DEAD",
+          "priority": 2,
+          "reset_timers": [
+            "T_DEAD"
+          ],
+          "guard": {
+            "timers_done": [
+              "T_BRAKE_MAX"
+            ]
+          }
+        },
+        {
+          "id": "rev_brake_stuck_timeout",
+          "from": [
+            "REV_BRAKE"
+          ],
+          "to": "STOP_DEAD",
+          "priority": 2,
+          "reset_timers": [
+            "T_DEAD"
+          ],
+          "guard": {
+            "timers_done": [
+              "T_BRAKE_MAX"
+            ]
+          }
+        },
+        {
+          "id": "fwd_dead_zero_abort",
+          "from": [
+            "FWD_BRAKE_DEAD"
+          ],
+          "to": "STOP_DEAD",
+          "priority": 3,
+          "guard": {
+            "all_false": [
+              "KS_FWD"
+            ]
+          }
+        },
+        {
+          "id": "rev_dead_zero_abort",
+          "from": [
+            "REV_BRAKE_DEAD"
+          ],
+          "to": "STOP_DEAD",
+          "priority": 3,
+          "guard": {
+            "all_false": [
+              "KS_REV"
+            ]
+          }
+        },
+        {
+          "id": "stop_dead_done",
+          "from": [
+            "STOP_DEAD"
+          ],
+          "to": "IDLE",
+          "priority": 3,
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0",
+              "FR"
+            ],
+            "timers_done": [
+              "T_DEAD"
+            ]
+          }
+        },
+        {
+          "id": "fwd_stop_to_dead",
+          "from": [
+            "FWD_RUN"
+          ],
+          "to": "FWD_BRAKE_DEAD",
+          "priority": 4,
+          "reset_timers": [
+            "T_DEAD"
+          ],
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0",
+              "FR",
+              "SB3",
+              "KS_FWD"
+            ],
+            "all_false": [
+              "KS_REV",
+              "SB1",
+              "SB2"
+            ]
+          }
+        },
+        {
+          "id": "rev_stop_to_dead",
+          "from": [
+            "REV_RUN"
+          ],
+          "to": "REV_BRAKE_DEAD",
+          "priority": 4,
+          "reset_timers": [
+            "T_DEAD"
+          ],
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0",
+              "FR",
+              "SB3",
+              "KS_REV"
+            ],
+            "all_false": [
+              "KS_FWD",
+              "SB1",
+              "SB2"
+            ]
+          }
+        },
+        {
+          "id": "fwd_stop_at_zero",
+          "from": [
+            "FWD_RUN"
+          ],
+          "to": "STOP_DEAD",
+          "priority": 5,
+          "reset_timers": [
+            "T_DEAD"
+          ],
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0",
+              "FR",
+              "SB3"
+            ],
+            "all_false": [
+              "KS_FWD"
+            ]
+          }
+        },
+        {
+          "id": "rev_stop_at_zero",
+          "from": [
+            "REV_RUN"
+          ],
+          "to": "STOP_DEAD",
+          "priority": 5,
+          "reset_timers": [
+            "T_DEAD"
+          ],
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0",
+              "FR",
+              "SB3"
+            ],
+            "all_false": [
+              "KS_REV"
+            ]
+          }
+        },
+        {
+          "id": "fwd_dead_to_brake",
+          "from": [
+            "FWD_BRAKE_DEAD"
+          ],
+          "to": "FWD_BRAKE",
+          "priority": 6,
+          "reset_timers": [
+            "T_BRAKE_MAX"
+          ],
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0",
+              "FR",
+              "KS_FWD"
+            ],
+            "all_false": [
+              "KS_REV"
+            ],
+            "timers_done": [
+              "T_DEAD"
+            ]
+          }
+        },
+        {
+          "id": "rev_dead_to_brake",
+          "from": [
+            "REV_BRAKE_DEAD"
+          ],
+          "to": "REV_BRAKE",
+          "priority": 6,
+          "reset_timers": [
+            "T_BRAKE_MAX"
+          ],
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0",
+              "FR",
+              "KS_REV"
+            ],
+            "all_false": [
+              "KS_FWD"
+            ],
+            "timers_done": [
+              "T_DEAD"
+            ]
+          }
+        },
+        {
+          "id": "start_fwd",
+          "from": [
+            "IDLE"
+          ],
+          "to": "FWD_RUN",
+          "priority": 10,
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0",
+              "FR"
+            ],
+            "all_false": [
+              "SB2",
+              "SB3",
+              "KS_REV"
+            ],
+            "rising": [
+              "SB1"
+            ],
+            "prev_all_true": [
+              "POWER",
+              "SB0",
+              "FR"
+            ]
+          }
+        },
+        {
+          "id": "start_rev",
+          "from": [
+            "IDLE"
+          ],
+          "to": "REV_RUN",
+          "priority": 10,
+          "guard": {
+            "all_true": [
+              "POWER",
+              "SB0",
+              "FR"
+            ],
+            "all_false": [
+              "SB1",
+              "SB3",
+              "KS_FWD"
+            ],
+            "rising": [
+              "SB2"
+            ],
+            "prev_all_true": [
+              "POWER",
+              "SB0",
+              "FR"
+            ]
+          }
+        }
+      ]
+    },
+    "feedback": {
+      "passed": true,
+      "reason_codes": [],
+      "failed_properties": []
+    },
+    "stats": {
+      "reachable_nodes": 69,
+      "legal_inputs": 96,
+      "properties_checked": 21,
+      "requirements_total": 5,
+      "requirements_passed": 5
+    }
+  }
+]

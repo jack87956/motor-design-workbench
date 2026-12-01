@@ -1,0 +1,43 @@
+{
+  "equivalent": true,
+  "truncated": false,
+  "checked_states": 5,
+  "checked_transitions": 28,
+  "instruction_count": 147,
+  "io_map": {
+    "inputs": {
+      "DOOR_OPEN": "X0",
+      "LIGHT_OK": "X1"
+    },
+    "outputs": {
+      "LIGHT": "Y0",
+      "BUZZER": "Y1"
+    },
+    "states": {
+      "S_CLOSED": "M0",
+      "S_DOOR_TIMING": "M1",
+      "S_DOOR_TIMING_DARK": "M2",
+      "S_ALARM": "M3",
+      "S_ALARM_DARK": "M4"
+    },
+    "timers": {
+      "T_DOOR": {
+        "device": "T0",
+        "preset_ms": 2000.0,
+        "k": 20,
+        "active_bit": "M220"
+      }
+    },
+    "prev_inputs": {
+      "DOOR_OPEN": "M100",
+      "LIGHT_OK": "M101"
+    },
+    "init_flag": "M200",
+    "fired_flag": "M201",
+    "trig_base": 300,
+    "next_base": 400,
+    "any_true_base": 500,
+    "any_false_base": 600
+  },
+  "mismatches": []
+}

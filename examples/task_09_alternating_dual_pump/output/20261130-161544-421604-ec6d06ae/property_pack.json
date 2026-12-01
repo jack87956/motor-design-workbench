@@ -1,0 +1,1099 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_alternating_pumps_v1",
+  "title": "双泵轮换与三次过载闭锁",
+  "frozen": true,
+  "required_inputs": [
+    "POWER",
+    "SB0",
+    "FR1",
+    "FR2",
+    "SB1",
+    "SB2",
+    "RST"
+  ],
+  "required_outputs": [
+    "KM1",
+    "KM2"
+  ],
+  "motors": [
+    {
+      "id": "M1",
+      "outputs": [
+        "KM1"
+      ],
+      "power_kw": 7.5,
+      "voltage_v": 380,
+      "current_a": 15.2,
+      "efficiency": null,
+      "cos_phi": null,
+      "start_factor": 6.5,
+      "evidence": {
+        "file": "task.md",
+        "quote": "M1（1 号泵，KM1）铭牌，7.5 kW / 380 V / 15.2 A，教学直接启动倍率 6.5。"
+      }
+    },
+    {
+      "id": "M2",
+      "outputs": [
+        "KM2"
+      ],
+      "power_kw": 7.5,
+      "voltage_v": 380,
+      "current_a": 15.2,
+      "efficiency": null,
+      "cos_phi": null,
+      "start_factor": 6.5,
+      "evidence": {
+        "file": "task.md",
+        "quote": "M2（2 号泵，KM2）铭牌，7.5 kW / 380 V / 15.2 A，教学直接启动倍率 6.5。"
+      }
+    }
+  ],
+  "environment_assumptions": [],
+  "requirements": [
+    {
+      "id": "R_POWER",
+      "criticality": "safety",
+      "quote": "失电或急停立即全停，恢复后只有重新按启动按钮才可启动。",
+      "property_ids": [
+        "P_START_OFF",
+        "P_POWER_STOP",
+        "P_NO_AUTO"
+      ]
+    },
+    {
+      "id": "R_MUTEX",
+      "criticality": "safety",
+      "quote": "两泵永不同时运行。",
+      "property_ids": [
+        "P_MUTEX"
+      ]
+    },
+    {
+      "id": "R_ROTATION",
+      "criticality": "functional",
+      "quote": "第一次启动 1 号泵。运行泵正常停机后，下一次启动轮换至另一台。",
+      "property_ids": [
+        "P_NORMAL_1",
+        "P_NORMAL_2",
+        "P_START_1",
+        "P_START_2"
+      ]
+    },
+    {
+      "id": "R_TRIP",
+      "criticality": "safety",
+      "quote": "控制电源与急停健康时，运行泵热过载立即切断对应输出，累计过载计数增加 1。",
+      "property_ids": [
+        "P_OVERLOAD_1",
+        "P_TRIP_1_0",
+        "P_TRIP_1_1",
+        "P_TRIP_1_2",
+        "P_OVERLOAD_2",
+        "P_TRIP_2_0",
+        "P_TRIP_2_1",
+        "P_TRIP_2_2"
+      ]
+    },
+    {
+      "id": "R_TRANSFER",
+      "criticality": "timing",
+      "quote": "未满 3 次且备泵持续健康时，经过 2000 ms 死区再启动备泵。",
+      "property_ids": [
+        "P_DEAD_MIN_1",
+        "P_DEAD_MAX_1",
+        "P_DEAD_MIN_2",
+        "P_DEAD_MAX_2"
+      ]
+    },
+    {
+      "id": "R_LOCK",
+      "criticality": "safety",
+      "quote": "累计达到第 3 次过载时，当拍关闭两泵并进入 FAULT_LOCKOUT，禁止重新启动。",
+      "property_ids": [
+        "P_FULL_OFF",
+        "P_LOCK_COUNT",
+        "P_LOCK_SAME_SCAN",
+        "P_REACH_LOCK",
+        "P_LOCK_PERSISTS"
+      ]
+    },
+    {
+      "id": "R_RESET",
+      "criticality": "safety",
+      "quote": "闭锁后，只有电源、急停及两台热继电器均健康且重新按下 RST，才清零故障计数并返回待机。",
+      "property_ids": [
+        "P_RESET",
+        "P_LOCK_PERSISTS"
+      ]
+    }
+  ],
+  "properties": [
+    {
+      "id": "P_START_OFF",
+      "kind": "initial",
+      "description": "上电初始两泵关闭且计数为零",
+      "expr": {
+        "and": [
+          {
+            "all_outputs_off": true
+          },
+          {
+            "counter_eq": [
+              "C_FAULT",
+              0
+            ]
+          },
+          {
+            "counter_eq": [
+              "C_ALT",
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "P_MUTEX",
+      "kind": "safety",
+      "description": "两个接触器互斥",
+      "expr": {
+        "not_both": [
+          {
+            "output": "KM1"
+          },
+          {
+            "output": "KM2"
+          }
+        ]
+      },
+      "check_initial": true
+    },
+    {
+      "id": "P_POWER_STOP",
+      "kind": "safety",
+      "description": "断电或急停本拍全部输出关闭",
+      "expr": {
+        "implies": [
+          {
+            "not": {
+              "and": [
+                {
+                  "input": "POWER"
+                },
+                {
+                  "input": "SB0"
+                }
+              ]
+            }
+          },
+          {
+            "all_outputs_off": true
+          }
+        ]
+      },
+      "check_initial": true
+    },
+    {
+      "id": "P_NO_AUTO",
+      "kind": "safety",
+      "description": "电源或急停恢复的首拍全停",
+      "expr": {
+        "implies": [
+          {
+            "and": [
+              {
+                "and": [
+                  {
+                    "input": "POWER"
+                  },
+                  {
+                    "input": "SB0"
+                  }
+                ]
+              },
+              {
+                "not": {
+                  "and": [
+                    {
+                      "prev_input": "POWER"
+                    },
+                    {
+                      "prev_input": "SB0"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "all_outputs_off": true
+          }
+        ]
+      },
+      "check_initial": false
+    },
+    {
+      "id": "P_FULL_OFF",
+      "kind": "safety",
+      "description": "累计达到上限后立即切断全部输出",
+      "expr": {
+        "implies": [
+          {
+            "counter_done": "C_FAULT"
+          },
+          {
+            "all_outputs_off": true
+          }
+        ]
+      },
+      "check_initial": false
+    },
+    {
+      "id": "P_LOCK_COUNT",
+      "kind": "safety",
+      "description": "闭锁态必须对应三次过载",
+      "expr": {
+        "implies": [
+          {
+            "state_is": "FAULT_LOCKOUT"
+          },
+          {
+            "counter_eq": [
+              "C_FAULT",
+              3
+            ]
+          }
+        ]
+      },
+      "check_initial": false
+    },
+    {
+      "id": "P_REACH_LOCK",
+      "kind": "reachability",
+      "description": "可以达到三次故障闭锁",
+      "target": {
+        "state_is": "FAULT_LOCKOUT"
+      }
+    },
+    {
+      "id": "P_LOCK_SAME_SCAN",
+      "kind": "safety",
+      "description": "第三次热过载的同一扫描即进入闭锁",
+      "expr": {
+        "implies": [
+          {
+            "counter_done": "C_FAULT"
+          },
+          {
+            "state_is": "FAULT_LOCKOUT"
+          }
+        ]
+      }
+    },
+    {
+      "id": "P_RESET",
+      "kind": "response",
+      "description": "健康后重新按 RST 清零并恢复待机",
+      "when": {
+        "and": [
+          {
+            "state_is": "FAULT_LOCKOUT"
+          },
+          {
+            "prev_input": "POWER"
+          },
+          {
+            "prev_input": "SB0"
+          }
+        ]
+      },
+      "trigger": {
+        "and": [
+          {
+            "and": [
+              {
+                "input": "POWER"
+              },
+              {
+                "input": "SB0"
+              }
+            ]
+          },
+          {
+            "input": "FR1"
+          },
+          {
+            "input": "FR2"
+          },
+          {
+            "rising_input": "RST"
+          }
+        ]
+      },
+      "must_reach": {
+        "and": [
+          {
+            "state_is": "IDLE"
+          },
+          {
+            "counter_eq": [
+              "C_FAULT",
+              0
+            ]
+          },
+          {
+            "all_outputs_off": true
+          },
+          {
+            "counter_eq": [
+              "C_PRELOCK",
+              0
+            ]
+          }
+        ]
+      },
+      "max_steps": 1
+    },
+    {
+      "id": "P_LOCK_PERSISTS",
+      "kind": "response",
+      "description": "缺少健康或新复位边沿时保持闭锁",
+      "when": {
+        "state_is": "FAULT_LOCKOUT"
+      },
+      "trigger": {
+        "not": {
+          "and": [
+            {
+              "and": [
+                {
+                  "input": "POWER"
+                },
+                {
+                  "input": "SB0"
+                }
+              ]
+            },
+            {
+              "input": "FR1"
+            },
+            {
+              "input": "FR2"
+            },
+            {
+              "rising_input": "RST"
+            }
+          ]
+        }
+      },
+      "must_reach": {
+        "state_is": "FAULT_LOCKOUT"
+      },
+      "max_steps": 1
+    },
+    {
+      "id": "P_OVERLOAD_1",
+      "kind": "safety",
+      "description": "过载泵 1 不得继续获得 PLC 命令",
+      "expr": {
+        "implies": [
+          {
+            "output": "KM1"
+          },
+          {
+            "input": "FR1"
+          }
+        ]
+      },
+      "check_initial": false
+    },
+    {
+      "id": "P_NORMAL_1",
+      "kind": "response",
+      "description": "正常停止 1 号泵后更新轮换标志",
+      "when": {
+        "output": "KM1"
+      },
+      "trigger": {
+        "and": [
+          {
+            "and": [
+              {
+                "input": "POWER"
+              },
+              {
+                "input": "SB0"
+              }
+            ]
+          },
+          {
+            "input": "SB2"
+          },
+          {
+            "input": "FR1"
+          }
+        ]
+      },
+      "must_reach": {
+        "and": [
+          {
+            "all_outputs_off": true
+          },
+          {
+            "counter_eq": [
+              "C_ALT",
+              1
+            ]
+          }
+        ]
+      },
+      "max_steps": 1
+    },
+    {
+      "id": "P_START_1",
+      "kind": "response",
+      "description": "电源健康且轮换标志选择 1 号泵时按启动进入运行",
+      "when": {
+        "and": [
+          {
+            "state_is": "IDLE"
+          },
+          {
+            "counter_eq": [
+              "C_ALT",
+              0
+            ]
+          },
+          {
+            "not": {
+              "counter_done": "C_FAULT"
+            }
+          },
+          {
+            "prev_input": "POWER"
+          },
+          {
+            "prev_input": "SB0"
+          }
+        ]
+      },
+      "trigger": {
+        "and": [
+          {
+            "and": [
+              {
+                "input": "POWER"
+              },
+              {
+                "input": "SB0"
+              }
+            ]
+          },
+          {
+            "input": "FR1"
+          },
+          {
+            "not": {
+              "input": "SB2"
+            }
+          },
+          {
+            "rising_input": "SB1"
+          }
+        ]
+      },
+      "must_reach": {
+        "output": "KM1"
+      },
+      "max_steps": 1
+    },
+    {
+      "id": "P_TRIP_1_0",
+      "kind": "response",
+      "description": "第 1 次过载更新计数并立即切断泵 1",
+      "when": {
+        "and": [
+          {
+            "output": "KM1"
+          },
+          {
+            "counter_eq": [
+              "C_FAULT",
+              0
+            ]
+          }
+        ]
+      },
+      "trigger": {
+        "and": [
+          {
+            "and": [
+              {
+                "input": "POWER"
+              },
+              {
+                "input": "SB0"
+              }
+            ]
+          },
+          {
+            "not": {
+              "input": "FR1"
+            }
+          }
+        ]
+      },
+      "must_reach": {
+        "and": [
+          {
+            "counter_eq": [
+              "C_FAULT",
+              1
+            ]
+          },
+          {
+            "all_outputs_off": true
+          }
+        ]
+      },
+      "max_steps": 1
+    },
+    {
+      "id": "P_TRIP_1_1",
+      "kind": "response",
+      "description": "第 2 次过载更新计数并立即切断泵 1",
+      "when": {
+        "and": [
+          {
+            "output": "KM1"
+          },
+          {
+            "counter_eq": [
+              "C_FAULT",
+              1
+            ]
+          }
+        ]
+      },
+      "trigger": {
+        "and": [
+          {
+            "and": [
+              {
+                "input": "POWER"
+              },
+              {
+                "input": "SB0"
+              }
+            ]
+          },
+          {
+            "not": {
+              "input": "FR1"
+            }
+          }
+        ]
+      },
+      "must_reach": {
+        "and": [
+          {
+            "counter_eq": [
+              "C_FAULT",
+              2
+            ]
+          },
+          {
+            "all_outputs_off": true
+          }
+        ]
+      },
+      "max_steps": 1
+    },
+    {
+      "id": "P_TRIP_1_2",
+      "kind": "response",
+      "description": "第 3 次过载更新计数并立即切断泵 1",
+      "when": {
+        "and": [
+          {
+            "output": "KM1"
+          },
+          {
+            "counter_eq": [
+              "C_FAULT",
+              2
+            ]
+          }
+        ]
+      },
+      "trigger": {
+        "and": [
+          {
+            "and": [
+              {
+                "input": "POWER"
+              },
+              {
+                "input": "SB0"
+              }
+            ]
+          },
+          {
+            "not": {
+              "input": "FR1"
+            }
+          }
+        ]
+      },
+      "must_reach": {
+        "and": [
+          {
+            "counter_eq": [
+              "C_FAULT",
+              3
+            ]
+          },
+          {
+            "all_outputs_off": true
+          }
+        ]
+      },
+      "max_steps": 1
+    },
+    {
+      "id": "P_DEAD_MIN_1",
+      "kind": "timing",
+      "description": "启动备泵 1 前至少等待 2000 ms",
+      "subtype": "min_delay_between",
+      "from_event": {
+        "and": [
+          {
+            "falling_output": "KM2"
+          },
+          {
+            "state_is": "WAIT_1"
+          }
+        ]
+      },
+      "to_event": {
+        "rising_output": "KM1"
+      },
+      "min_ms": 2000,
+      "reset_on": {
+        "not": {
+          "state_is": "WAIT_1"
+        }
+      }
+    },
+    {
+      "id": "P_DEAD_MAX_1",
+      "kind": "timing",
+      "description": "持续健康时在 2000 ms 教学时钟到期时接替",
+      "subtype": "max_timeout_to",
+      "from_event": {
+        "and": [
+          {
+            "and": [
+              {
+                "falling_output": "KM2"
+              },
+              {
+                "state_is": "WAIT_1"
+              }
+            ]
+          },
+          {
+            "not": {
+              "counter_done": "C_FAULT"
+            }
+          }
+        ]
+      },
+      "while_assumptions": {
+        "and": [
+          {
+            "and": [
+              {
+                "input": "POWER"
+              },
+              {
+                "input": "SB0"
+              }
+            ]
+          },
+          {
+            "input": "FR1"
+          },
+          {
+            "not": {
+              "input": "SB2"
+            }
+          },
+          {
+            "not": {
+              "counter_done": "C_FAULT"
+            }
+          }
+        ]
+      },
+      "must_reach": {
+        "output": "KM1"
+      },
+      "min_ms": 2000,
+      "max_ms": 2000
+    },
+    {
+      "id": "P_OVERLOAD_2",
+      "kind": "safety",
+      "description": "过载泵 2 不得继续获得 PLC 命令",
+      "expr": {
+        "implies": [
+          {
+            "output": "KM2"
+          },
+          {
+            "input": "FR2"
+          }
+        ]
+      },
+      "check_initial": false
+    },
+    {
+      "id": "P_NORMAL_2",
+      "kind": "response",
+      "description": "正常停止 2 号泵后更新轮换标志",
+      "when": {
+        "output": "KM2"
+      },
+      "trigger": {
+        "and": [
+          {
+            "and": [
+              {
+                "input": "POWER"
+              },
+              {
+                "input": "SB0"
+              }
+            ]
+          },
+          {
+            "input": "SB2"
+          },
+          {
+            "input": "FR2"
+          }
+        ]
+      },
+      "must_reach": {
+        "and": [
+          {
+            "all_outputs_off": true
+          },
+          {
+            "counter_eq": [
+              "C_ALT",
+              0
+            ]
+          }
+        ]
+      },
+      "max_steps": 1
+    },
+    {
+      "id": "P_START_2",
+      "kind": "response",
+      "description": "电源健康且轮换标志选择 2 号泵时按启动进入运行",
+      "when": {
+        "and": [
+          {
+            "state_is": "IDLE"
+          },
+          {
+            "counter_eq": [
+              "C_ALT",
+              1
+            ]
+          },
+          {
+            "not": {
+              "counter_done": "C_FAULT"
+            }
+          },
+          {
+            "prev_input": "POWER"
+          },
+          {
+            "prev_input": "SB0"
+          }
+        ]
+      },
+      "trigger": {
+        "and": [
+          {
+            "and": [
+              {
+                "input": "POWER"
+              },
+              {
+                "input": "SB0"
+              }
+            ]
+          },
+          {
+            "input": "FR2"
+          },
+          {
+            "not": {
+              "input": "SB2"
+            }
+          },
+          {
+            "rising_input": "SB1"
+          }
+        ]
+      },
+      "must_reach": {
+        "output": "KM2"
+      },
+      "max_steps": 1
+    },
+    {
+      "id": "P_TRIP_2_0",
+      "kind": "response",
+      "description": "第 1 次过载更新计数并立即切断泵 2",
+      "when": {
+        "and": [
+          {
+            "output": "KM2"
+          },
+          {
+            "counter_eq": [
+              "C_FAULT",
+              0
+            ]
+          }
+        ]
+      },
+      "trigger": {
+        "and": [
+          {
+            "and": [
+              {
+                "input": "POWER"
+              },
+              {
+                "input": "SB0"
+              }
+            ]
+          },
+          {
+            "not": {
+              "input": "FR2"
+            }
+          }
+        ]
+      },
+      "must_reach": {
+        "and": [
+          {
+            "counter_eq": [
+              "C_FAULT",
+              1
+            ]
+          },
+          {
+            "all_outputs_off": true
+          }
+        ]
+      },
+      "max_steps": 1
+    },
+    {
+      "id": "P_TRIP_2_1",
+      "kind": "response",
+      "description": "第 2 次过载更新计数并立即切断泵 2",
+      "when": {
+        "and": [
+          {
+            "output": "KM2"
+          },
+          {
+            "counter_eq": [
+              "C_FAULT",
+              1
+            ]
+          }
+        ]
+      },
+      "trigger": {
+        "and": [
+          {
+            "and": [
+              {
+                "input": "POWER"
+              },
+              {
+                "input": "SB0"
+              }
+            ]
+          },
+          {
+            "not": {
+              "input": "FR2"
+            }
+          }
+        ]
+      },
+      "must_reach": {
+        "and": [
+          {
+            "counter_eq": [
+              "C_FAULT",
+              2
+            ]
+          },
+          {
+            "all_outputs_off": true
+          }
+        ]
+      },
+      "max_steps": 1
+    },
+    {
+      "id": "P_TRIP_2_2",
+      "kind": "response",
+      "description": "第 3 次过载更新计数并立即切断泵 2",
+      "when": {
+        "and": [
+          {
+            "output": "KM2"
+          },
+          {
+            "counter_eq": [
+              "C_FAULT",
+              2
+            ]
+          }
+        ]
+      },
+      "trigger": {
+        "and": [
+          {
+            "and": [
+              {
+                "input": "POWER"
+              },
+              {
+                "input": "SB0"
+              }
+            ]
+          },
+          {
+            "not": {
+              "input": "FR2"
+            }
+          }
+        ]
+      },
+      "must_reach": {
+        "and": [
+          {
+            "counter_eq": [
+              "C_FAULT",
+              3
+            ]
+          },
+          {
+            "all_outputs_off": true
+          }
+        ]
+      },
+      "max_steps": 1
+    },
+    {
+      "id": "P_DEAD_MIN_2",
+      "kind": "timing",
+      "description": "启动备泵 2 前至少等待 2000 ms",
+      "subtype": "min_delay_between",
+      "from_event": {
+        "and": [
+          {
+            "falling_output": "KM1"
+          },
+          {
+            "state_is": "WAIT_2"
+          }
+        ]
+      },
+      "to_event": {
+        "rising_output": "KM2"
+      },
+      "min_ms": 2000,
+      "reset_on": {
+        "not": {
+          "state_is": "WAIT_2"
+        }
+      }
+    },
+    {
+      "id": "P_DEAD_MAX_2",
+      "kind": "timing",
+      "description": "持续健康时在 2000 ms 教学时钟到期时接替",
+      "subtype": "max_timeout_to",
+      "from_event": {
+        "and": [
+          {
+            "and": [
+              {
+                "falling_output": "KM1"
+              },
+              {
+                "state_is": "WAIT_2"
+              }
+            ]
+          },
+          {
+            "not": {
+              "counter_done": "C_FAULT"
+            }
+          }
+        ]
+      },
+      "while_assumptions": {
+        "and": [
+          {
+            "and": [
+              {
+                "input": "POWER"
+              },
+              {
+                "input": "SB0"
+              }
+            ]
+          },
+          {
+            "input": "FR2"
+          },
+          {
+            "not": {
+              "input": "SB2"
+            }
+          },
+          {
+            "not": {
+              "counter_done": "C_FAULT"
+            }
+          }
+        ]
+      },
+      "must_reach": {
+        "output": "KM2"
+      },
+      "min_ms": 2000,
+      "max_ms": 2000
+    }
+  ]
+}

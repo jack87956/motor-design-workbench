@@ -1,0 +1,24 @@
+{
+  "schema": 3,
+  "pack_id": "pack_level_alarm_dc24_v1",
+  "pack_sha256": "379da97a357a87203cd6e5c27741057698c3b887658eadd7188249c90b669665",
+  "spec_sha256": "28a355ac1cd3b5d1ac5f0a6696d9cfbaccea07b810628c156a74806dac5af88d",
+  "engineering_revision": "5f6b0986d6e96a9d5ca295d92e127253b59796e8318e5386a715d49d1d30b86d",
+  "files": {
+    "audit_trail.json": "c4de9dd1e6d538130a887a0338491ced2eec9fd65b996b442a36070613e18baa",
+    "bom.csv": "5168d4250765a6da4185517f05208059a4672b3342e48793ff69b0d88d560a7d",
+    "control_circuit.svg": "3eccafac693bbbc1a596aec59a2ba3ff9b35de87c10901c8c6f81d3e1f56c536",
+    "control_spec.json": "b77e4adc8f72d8811aa7c7a628bb23fe00ff3f8ff3b84b9da6659b66f7f6c56b",
+    "control_state_diagram.svg": "875943873d9a150155a1edff1028b692987add14d8d6eccc5f07ab4213cea944",
+    "design_report.md": "a6656377d19819296cecf5c85d0e4f05a86b52ab2da42481190a8379ee5f36f6",
+    "devices.csv": "4088f5c991ebae4e1c983721b40ecde87fdd604a2364be97e477b88d5f0fdcd3",
+    "engineering_model.json": "1a9cc3d412136d601827fe6d674214425637fcb999c64351e3fe9b1e9c963f0e",
+    "fx2n_equivalence.json": "dd840648acb9124eb00f5b743c848fc20eb069098f633d64dd7447528143c048",
+    "fx2n_program.txt": "acf46cfd86737426c24efdbe9f3f24472392b7076a64aced4401c27ef5f9f22f",
+    "io_table.csv": "847286650e83d65245f25b7ffdbfbc8eb372ac82dd695ee479357b7eb436ed4d",
+    "main_circuit.svg": "224f5a02419c3d994f2dea0a8d4c81da3046e0d3f97fdf83c458857e4243ff7b",
+    "property_pack.json": "1098e5a46c48cee9c367d8b58e2cca95f25c2c7fa21acd8b57e4f93b3ca77e6a",
+    "verification_report.json": "22f39a989ebd5fc6f8017d755a602b5f85babc7862113c8768d4ced9d88c7f14",
+    "wiring.csv": "0a90ba0773049f29efc25e38498e23dfe556e8873104e32c512ac9ac1311401b"
+  }
+}

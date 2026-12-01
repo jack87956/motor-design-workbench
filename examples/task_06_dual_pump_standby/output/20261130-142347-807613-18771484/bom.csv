@@ -1,0 +1,13 @@
+﻿器件,数量,规格,依据
+QF,1,3P 总进线塑壳断路器,spec:dual_pump_standby_auto_transfer
+KM1,1,M1 支路 3P 交流接触器,spec:dual_pump_standby_auto_transfer
+FR1,1,M1 热过载继电器,spec:dual_pump_standby_auto_transfer
+M1,1,3~400V 三相异步电动机,spec:dual_pump_standby_auto_transfer
+KM2,1,M2 支路 3P 交流接触器,spec:dual_pump_standby_auto_transfer
+FR2,1,M2 热过载继电器,spec:dual_pump_standby_auto_transfer
+M2,1,3~400V 三相异步电动机,spec:dual_pump_standby_auto_transfer
+PLC,1,FX2N DI>=5 DO>=2 含定时器,spec:dual_pump_standby_auto_transfer
+POWER,1,按钮/开关/故障辅助触点,spec:inputs[X0]
+SB0,1,按钮/开关/故障辅助触点,spec:inputs[X1]
+SB1,1,按钮/开关/故障辅助触点,spec:inputs[X4]
+MI,1,接触器电气/机械互锁附件,spec:dual_pump_standby_auto_transfer:mutex

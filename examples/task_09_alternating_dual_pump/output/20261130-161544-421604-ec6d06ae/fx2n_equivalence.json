@@ -1,0 +1,75 @@
+{
+  "equivalent": true,
+  "truncated": false,
+  "checked_states": 216,
+  "checked_hardware_states": 260,
+  "checked_transitions": 39424,
+  "instruction_count": 260,
+  "io_map": {
+    "inputs": {
+      "POWER": "X0",
+      "SB0": "X1",
+      "FR1": "X2",
+      "FR2": "X3",
+      "SB1": "X4",
+      "SB2": "X5",
+      "RST": "X6"
+    },
+    "outputs": {
+      "KM1": "Y0",
+      "KM2": "Y1"
+    },
+    "states": {
+      "IDLE": "M0",
+      "RUN_1": "M1",
+      "RUN_2": "M2",
+      "WAIT_1": "M3",
+      "WAIT_2": "M4",
+      "FAULT_LOCKOUT": "M5"
+    },
+    "timers": {
+      "T_DEAD": {
+        "device": "T0",
+        "preset_ms": 2000.0,
+        "k": 20,
+        "active_bit": "M220"
+      }
+    },
+    "counters": {
+      "C_FAULT": {
+        "device": "C0",
+        "preset": 3,
+        "inc_bit": "M250",
+        "rst_bit": "M280"
+      },
+      "C_ALT": {
+        "device": "C1",
+        "preset": 1,
+        "inc_bit": "M251",
+        "rst_bit": "M281"
+      },
+      "C_PRELOCK": {
+        "device": "C2",
+        "preset": 2,
+        "inc_bit": "M252",
+        "rst_bit": "M282"
+      }
+    },
+    "prev_inputs": {
+      "POWER": "M100",
+      "SB0": "M101",
+      "FR1": "M102",
+      "FR2": "M103",
+      "SB1": "M104",
+      "SB2": "M105",
+      "RST": "M106"
+    },
+    "init_flag": "M200",
+    "fired_flag": "M201",
+    "trig_base": 300,
+    "next_base": 400,
+    "any_true_base": 500,
+    "any_false_base": 600
+  },
+  "mismatches": []
+}

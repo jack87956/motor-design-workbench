@@ -1,0 +1,24 @@
+{
+  "schema": 3,
+  "pack_id": "pack_cabinet_light_alarm_v1",
+  "pack_sha256": "d1573d8a6986851fe7424935f59de9663b652c84f2251516c1d2404e6994f275",
+  "spec_sha256": "e78889a837b175a51ad6035372bdbbe3e8abf23ae9c741580bf7a596537b72fb",
+  "engineering_revision": "a0b0aad1e679189429b2d95b765873be1973de426cd2069b20caa6cfb27aaa33",
+  "files": {
+    "audit_trail.json": "2f8a43c4a0ce6582eb3204a4b9b7dce9a4c84dff6152ba571088c9982407635b",
+    "bom.csv": "5740385de4d4acfe0b794d02120b68001cf502da5e851bbed9cb12d1dc421678",
+    "control_circuit.svg": "36f1a9a586ddbcda2f55308e89336323e7841e88ca1ba4ab65fa097aa72fc14d",
+    "control_spec.json": "289dbd71012c8a84a192104999b3d02815f3acc84de0ee466f67535d57b73539",
+    "control_state_diagram.svg": "82aab4e8fcf0dc54b9433eed38fc67b4c1da841a985d1aa16a25a744e08d7929",
+    "design_report.md": "071f60b727252d561ae6f6418cf62bfe4e5674f23e9915645fff4ca68dad65d4",
+    "devices.csv": "8aa986875e66af76b46064c486cc824548de3d18d2981b25d15a0801bdf859f8",
+    "engineering_model.json": "0da8f5c24d9d34414ea896077040513087736db7b003fa10e4232ffd6ffa61f5",
+    "fx2n_equivalence.json": "c26a6b1d1252888a7e0b42834cd1b55c5cdc3612eec939214ee93ecdcd1295a5",
+    "fx2n_program.txt": "89027c8d4a85c1848516d861516b8991696f8afa7c0a81c4348e2a9fafcf91ff",
+    "io_table.csv": "292e97a9b1b38d801a11007a744d8c28c8e5e6d71c4852c30490622eb2bbc828",
+    "main_circuit.svg": "fc3c041db2a97ad34538dbdb03fcc3a034238247008d0296cbae44b61848f906",
+    "property_pack.json": "7fee8027cebe77e9be22156a4071de827566a82468d1dd737575684c40c319c8",
+    "verification_report.json": "a18d32c150b463b381ee79627df1135848994dc9098790a28d1b5f2e1f9412c1",
+    "wiring.csv": "39f9303a0c020bdb5ab1c2a5e711565e65b84baa4758dea1ebfe5bae6e98d6d2"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "review_mode": "scripted_acceptance_with_codex_review",
+  "draft_version": "20261130-145220-949983-cd2f3171",
+  "original_draft_sha256": "edd88733035866a4ee9d488d78ab08ce5ddc3b976e1a323e68466e36d0298528",
+  "reviewed_draft_sha256": "9539c6778ce8dbca2ee1a636f3a30b4d166064f85ed13bfe9a1ea5d95b32257a",
+  "frozen_pack_sha256": "379da97a357a87203cd6e5c27741057698c3b887658eadd7188249c90b669665",
+  "review_changes": [
+    "报警与 HIGH 写成双向等价，覆盖停止按钮任何状态。",
+    "纠正上升扫描前拍条件并去掉进水全周期响应的多余前拍限制。",
+    "按原文更新需求与性质映射。保持原设备定义与接点约束。"
+  ]
+}

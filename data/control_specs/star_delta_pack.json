@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_star_delta_v1",
+  "title": "开路星三角降压启动冻结验收性质包",
+  "frozen": true,
+  "required_inputs": ["POWER", "SB0", "FR", "SB1", "KMY_FB", "KMD_FB"],
+  "required_outputs": ["KML", "KMY", "KMD"],
+  "environment_assumptions": [],
+  "requirements": [
+    {
+      "id": "REQ-SD-SAFE-01",
+      "criticality": "safety",
+      "quote": "严禁星接触器 KMY 与三角接触器 KMD 同时吸合，且未吸合主接触器 KML 时禁止单独投入 KMY 或 KMD。",
+      "property_ids": ["P_SAFE_INTERLOCK", "P_SAFE_KML_REQUIRED"]
+    },
+    {
+      "id": "REQ-SD-SAFE-02",
+      "criticality": "safety",
+      "quote": "失电、按下停止按钮 SB0 或热继电器 FR 动作时必须立即撤销全部输出，且复位后禁止自动重启。",
+      "property_ids": ["P_SAFE_HEALTH", "P_RESP_STOP", "P_RESP_FAULT", "P_RESP_NO_AUTORESTART"]
+    },
+    {
+      "id": "REQ-SD-SAFE-03",
+      "criticality": "safety",
+      "quote": "投入 KMY 前须确认 KMD 已释放（KMD_FB=1），投入 KMD 前须确认 KMY 已释放（KMY_FB=1），且禁止从星运行直接无过渡跳变到三角运行。",
+      "property_ids": ["P_SAFE_FB_GUARD", "P_SAFE_OPEN_TRANSITION"]
+    },
+    {
+      "id": "REQ-SD-TIME-01",
+      "criticality": "timing",
+      "quote": "星接触器 KMY 释放后，必须经过至少 300 ms 的开路过渡死区定时才允许吸合 KMD；星形启动到投入 KMD 总加速及过渡时间至少 5300 ms。",
+      "property_ids": ["P_TIME_GAP_300MS", "P_TIME_STAR_TO_DELTA"]
+    },
+    {
+      "id": "REQ-SD-TIME-02",
+      "criticality": "timing",
+      "quote": "释放 KMY 后若持续未收到 KMY_FB=1 释放反馈，须在 100 ms 至 2000 ms 内超时停机进入全停安全态。",
+      "property_ids": ["P_TIME_KMY_FB_TIMEOUT"]
+    },
+    {
+      "id": "REQ-SD-FUNC-01",
+      "criticality": "functional",
+      "quote": "在健康且反馈正常的合法输入条件下，按下 SB1 能够依次完成星形启动并自动过渡到三角形运行。",
+      "property_ids": ["P_REACH_STAR", "P_REACH_DELTA", "P_RESP_STARTUP_COMPLETE", "P_SAFE_STAR_START_EDGE"]
+    }
+  ],
+  "properties": [
+    {"id": "P_SAFE_STAR_START_EDGE", "kind": "safety", "description": "主或星接触器重新吸合须由合法 SB1 上升沿触发。保持主接触器的星角切换由死区性质校验。", "check_initial": true, "expr": {"implies": [{"or": [{"rising_output": "KML"}, {"rising_output": "KMY"}]}, {"and": [{"rising_input": "SB1"}, {"prev_input": "POWER"}, {"prev_input": "SB0"}, {"prev_input": "FR"}, {"input": "KMD_FB"}]}]}},
+    {
+      "id": "P_SAFE_INTERLOCK",
+      "kind": "safety",
+      "check_initial": true,
+      "description": "KMY 与 KMD 永不同时吸合",
+      "expr": {"not_both": [{"output": "KMY"}, {"output": "KMD"}]}
+    },
+    {
+      "id": "P_SAFE_KML_REQUIRED",
+      "kind": "safety",
+      "check_initial": true,
+      "description": "KMY 或 KMD 吸合时主接触器 KML 必须吸合",
+      "expr": {
+        "implies": [
+          {"or": [{"output": "KMY"}, {"output": "KMD"}]},
+          {"output": "KML"}
+        ]
+      }
+    },
+    {
+      "id": "P_SAFE_HEALTH",
+      "kind": "safety",
+      "description": "失电/停止/过载时立即全停",
+      "expr": {
+        "implies": [
+          {"or": [{"not": {"input": "POWER"}}, {"not": {"input": "SB0"}}, {"not": {"input": "FR"}}]},
+          {"all_outputs_off": true}
+        ]
+      }
+    },
+    {
+      "id": "P_SAFE_FB_GUARD",
+      "kind": "safety",
+      "description": "星运行时 KMD_FB 必须为 1，三角运行时 KMY_FB 必须为 1",
+      "expr": {
+        "and": [
+          {"implies": [{"output": "KMY"}, {"input": "KMD_FB"}]},
+          {"implies": [{"output": "KMD"}, {"input": "KMY_FB"}]}
+        ]
+      }
+    },
+    {
+      "id": "P_SAFE_OPEN_TRANSITION",
+      "kind": "safety",
+      "description": "禁止在同一扫描周期从 KMY=1 直接跳变到 KMD=1（必须先开路释放 KMY）",
+      "expr": {"not": {"and": [{"prev_output": "KMY"}, {"output": "KMD"}]}}
+    },
+    {
+      "id": "P_REACH_STAR",
+      "kind": "reachability",
+      "description": "星形运行态（KML=1 且 KMY=1 且 KMD=0）可达",
+      "target": {"and": [{"output": "KML"}, {"output": "KMY"}, {"not": {"output": "KMD"}}]}
+    },
+    {
+      "id": "P_REACH_DELTA",
+      "kind": "reachability",
+      "description": "三角形运行态（KML=1 且 KMD=1 且 KMY=0）可达",
+      "target": {"and": [{"output": "KML"}, {"output": "KMD"}, {"not": {"output": "KMY"}}]}
+    },
+    {
+      "id": "P_RESP_STARTUP_COMPLETE",
+      "kind": "response",
+      "description": "健康待机下按 SB1 且保持健康与正常释放反馈，必然完成星转三角运行",
+      "when": {
+        "and": [
+          {"all_outputs_off": true},
+          {"prev_input": "POWER"},
+          {"prev_input": "SB0"},
+          {"prev_input": "FR"},
+          {"not": {"prev_input": "SB1"}}
+        ]
+      },
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"input": "KMD_FB"},
+          {"rising_input": "SB1"}
+        ]
+      },
+      "hold_assumptions": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"input": "KMD_FB"},
+          {"implies": [{"not": {"prev_output": "KMY"}}, {"input": "KMY_FB"}]}
+        ]
+      },
+      "must_reach": {"and": [{"output": "KML"}, {"output": "KMD"}]},
+      "max_steps": 6
+    },
+    {
+      "id": "P_RESP_STOP",
+      "kind": "response",
+      "description": "任意运行态按下 SB0=0 立即全停",
+      "when": {"output": "KML"},
+      "trigger": {"not": {"input": "SB0"}},
+      "must_reach": {"all_outputs_off": true},
+      "max_steps": 1
+    },
+    {
+      "id": "P_RESP_FAULT",
+      "kind": "response",
+      "description": "任意运行态过载 FR=0 立即全停",
+      "when": {"output": "KML"},
+      "trigger": {"not": {"input": "FR"}},
+      "must_reach": {"all_outputs_off": true},
+      "max_steps": 1
+    },
+    {
+      "id": "P_RESP_NO_AUTORESTART",
+      "kind": "response",
+      "description": "停止或故障复位扫描周期即使 SB1 保持为高也禁止自启",
+      "when": {
+        "and": [
+          {"all_outputs_off": true},
+          {"or": [{"not": {"prev_input": "POWER"}}, {"not": {"prev_input": "SB0"}}, {"not": {"prev_input": "FR"}}]}
+        ]
+      },
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"input": "KMD_FB"},
+          {"input": "KMY_FB"},
+          {"input": "SB1"}
+        ]
+      },
+      "must_reach": {"all_outputs_off": true},
+      "max_steps": 1
+    },
+    {
+      "id": "P_TIME_GAP_300MS",
+      "kind": "timing",
+      "subtype": "min_delay_between",
+      "description": "KMY 释放到 KMD 吸合的最短可保证过渡时间 >= 300 ms",
+      "from_event": {"falling_output": "KMY"},
+      "to_event": {"rising_output": "KMD"},
+      "reset_on": {"all_outputs_off": true},
+      "min_ms": 300
+    },
+    {
+      "id": "P_TIME_STAR_TO_DELTA",
+      "kind": "timing",
+      "subtype": "min_delay_between",
+      "description": "星形启动到投入 KMD 的最短总时间 >= 5300 ms",
+      "from_event": {"rising_output": "KMY"},
+      "to_event": {"rising_output": "KMD"},
+      "reset_on": {"all_outputs_off": true},
+      "min_ms": 5300
+    },
+    {
+      "id": "P_TIME_KMY_FB_TIMEOUT",
+      "kind": "timing",
+      "subtype": "max_timeout_to",
+      "description": "释放 KMY 后若持续未收到 KMY_FB=1，须在 100~2000 ms 内进入全停安全态",
+      "from_event": {"and": [{"falling_output": "KMY"}, {"output": "KML"}]},
+      "while_assumptions": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"input": "KMD_FB"},
+          {"not": {"input": "KMY_FB"}}
+        ]
+      },
+      "must_reach": {"all_outputs_off": true},
+      "min_ms": 100,
+      "max_ms": 2000
+    }
+  ]
+}

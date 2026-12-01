@@ -1,0 +1,456 @@
+{
+  "passed": true,
+  "status": "pass",
+  "reason_codes": [],
+  "schema_errors": [],
+  "interface_errors": [],
+  "property_results": [
+    {
+      "id": "P_START_OFF",
+      "kind": "initial",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "上电初始状态满足输出约束"
+    },
+    {
+      "id": "P_MUTEX",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "P_POWER_STOP",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "P_NO_AUTO",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "P_FULL_OFF",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "P_LOCK_COUNT",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "P_REACH_LOCK",
+      "kind": "reachability",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在合法输入约束下经 7 步可达",
+      "witness": [
+        {
+          "step": 0,
+          "from_state": "IDLE",
+          "to_state": "IDLE",
+          "inputs": [
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [],
+          "transition": null,
+          "outputs": [],
+          "timers": {
+            "T_DEAD": "idle"
+          },
+          "counters": {
+            "C_FAULT": 0,
+            "C_ALT": 0,
+            "C_PRELOCK": 0
+          }
+        },
+        {
+          "step": 1,
+          "from_state": "IDLE",
+          "to_state": "RUN_1",
+          "inputs": [
+            "FR1",
+            "POWER",
+            "SB0",
+            "SB1"
+          ],
+          "expired_timers": [],
+          "transition": "START_1",
+          "outputs": [
+            "KM1"
+          ],
+          "timers": {
+            "T_DEAD": "idle"
+          },
+          "counters": {
+            "C_FAULT": 0,
+            "C_ALT": 0,
+            "C_PRELOCK": 0
+          }
+        },
+        {
+          "step": 2,
+          "from_state": "RUN_1",
+          "to_state": "WAIT_2",
+          "inputs": [
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [],
+          "transition": "TRIP_1",
+          "outputs": [],
+          "timers": {
+            "T_DEAD": "running"
+          },
+          "counters": {
+            "C_FAULT": 1,
+            "C_ALT": 0,
+            "C_PRELOCK": 1
+          }
+        },
+        {
+          "step": 3,
+          "from_state": "WAIT_2",
+          "to_state": "RUN_2",
+          "inputs": [
+            "FR2",
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [
+            "T_DEAD"
+          ],
+          "transition": "DEADTIME_TO_2",
+          "outputs": [
+            "KM2"
+          ],
+          "timers": {
+            "T_DEAD": "idle"
+          },
+          "counters": {
+            "C_FAULT": 1,
+            "C_ALT": 0,
+            "C_PRELOCK": 1
+          }
+        },
+        {
+          "step": 4,
+          "from_state": "RUN_2",
+          "to_state": "WAIT_1",
+          "inputs": [
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [],
+          "transition": "TRIP_2",
+          "outputs": [],
+          "timers": {
+            "T_DEAD": "running"
+          },
+          "counters": {
+            "C_FAULT": 2,
+            "C_ALT": 0,
+            "C_PRELOCK": 2
+          }
+        },
+        {
+          "step": 5,
+          "from_state": "WAIT_1",
+          "to_state": "RUN_1",
+          "inputs": [
+            "FR1",
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [
+            "T_DEAD"
+          ],
+          "transition": "DEADTIME_TO_1",
+          "outputs": [
+            "KM1"
+          ],
+          "timers": {
+            "T_DEAD": "idle"
+          },
+          "counters": {
+            "C_FAULT": 2,
+            "C_ALT": 0,
+            "C_PRELOCK": 2
+          }
+        },
+        {
+          "step": 6,
+          "from_state": "RUN_1",
+          "to_state": "FAULT_LOCKOUT",
+          "inputs": [
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [],
+          "transition": "FINAL_TRIP_1",
+          "outputs": [],
+          "timers": {
+            "T_DEAD": "idle"
+          },
+          "counters": {
+            "C_FAULT": 3,
+            "C_ALT": 0,
+            "C_PRELOCK": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "P_LOCK_SAME_SCAN",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "P_RESET",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 16 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P_LOCK_PERSISTS",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 4032 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P_OVERLOAD_1",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "P_NORMAL_1",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 160 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P_START_1",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 24 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P_TRIP_1_0",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 64 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P_TRIP_1_1",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 128 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P_TRIP_1_2",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 128 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P_DEAD_MIN_1",
+      "kind": "timing",
+      "passed": true,
+      "reason_code": "ok",
+      "observed_min_ms": 2000.0,
+      "required_min_ms": 2000.0,
+      "message": "所有可达路径最小可保证时间间隔为 2000 ms >= 2000 ms"
+    },
+    {
+      "id": "P_DEAD_MAX_1",
+      "kind": "timing",
+      "passed": true,
+      "reason_code": "ok",
+      "observed_max_ms": 2000.0,
+      "observed_min_ms": 2000.0,
+      "message": "超时动作在 [2000, 2000] ms 内必然进入安全态"
+    },
+    {
+      "id": "P_OVERLOAD_2",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "P_NORMAL_2",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 160 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P_START_2",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 24 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P_TRIP_2_0",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 64 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P_TRIP_2_1",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 128 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P_TRIP_2_2",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 128 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P_DEAD_MIN_2",
+      "kind": "timing",
+      "passed": true,
+      "reason_code": "ok",
+      "observed_min_ms": 2000.0,
+      "required_min_ms": 2000.0,
+      "message": "所有可达路径最小可保证时间间隔为 2000 ms >= 2000 ms"
+    },
+    {
+      "id": "P_DEAD_MAX_2",
+      "kind": "timing",
+      "passed": true,
+      "reason_code": "ok",
+      "observed_max_ms": 2000.0,
+      "observed_min_ms": 2000.0,
+      "message": "超时动作在 [2000, 2000] ms 内必然进入安全态"
+    }
+  ],
+  "requirement_coverage": [
+    {
+      "id": "R_POWER",
+      "criticality": "safety",
+      "quote": "失电或急停立即全停，恢复后只有重新按启动按钮才可启动。",
+      "property_ids": [
+        "P_START_OFF",
+        "P_POWER_STOP",
+        "P_NO_AUTO"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "R_MUTEX",
+      "criticality": "safety",
+      "quote": "两泵永不同时运行。",
+      "property_ids": [
+        "P_MUTEX"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "R_ROTATION",
+      "criticality": "functional",
+      "quote": "第一次启动 1 号泵。运行泵正常停机后，下一次启动轮换至另一台。",
+      "property_ids": [
+        "P_NORMAL_1",
+        "P_NORMAL_2",
+        "P_START_1",
+        "P_START_2"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "R_TRIP",
+      "criticality": "safety",
+      "quote": "控制电源与急停健康时，运行泵热过载立即切断对应输出，累计过载计数增加 1。",
+      "property_ids": [
+        "P_OVERLOAD_1",
+        "P_TRIP_1_0",
+        "P_TRIP_1_1",
+        "P_TRIP_1_2",
+        "P_OVERLOAD_2",
+        "P_TRIP_2_0",
+        "P_TRIP_2_1",
+        "P_TRIP_2_2"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "R_TRANSFER",
+      "criticality": "timing",
+      "quote": "未满 3 次且备泵持续健康时，经过 2000 ms 死区再启动备泵。",
+      "property_ids": [
+        "P_DEAD_MIN_1",
+        "P_DEAD_MAX_1",
+        "P_DEAD_MIN_2",
+        "P_DEAD_MAX_2"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "R_LOCK",
+      "criticality": "safety",
+      "quote": "累计达到第 3 次过载时，当拍关闭两泵并进入 FAULT_LOCKOUT，禁止重新启动。",
+      "property_ids": [
+        "P_FULL_OFF",
+        "P_LOCK_COUNT",
+        "P_LOCK_SAME_SCAN",
+        "P_REACH_LOCK",
+        "P_LOCK_PERSISTS"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "R_RESET",
+      "criticality": "safety",
+      "quote": "闭锁后，只有电源、急停及两台热继电器均健康且重新按下 RST，才清零故障计数并返回待机。",
+      "property_ids": [
+        "P_RESET",
+        "P_LOCK_PERSISTS"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    }
+  ],
+  "pack_sha256": "3c4bc080a06a167843643d6b0fb86a953c7ea7badf1c5814ab9c911a981fc3ee",
+  "spec_sha256": "ec1b30052ef2d4ea81a78efee9f88f945e1fdd3cf48a37ba05da100ee30aaea6",
+  "stats": {
+    "reachable_nodes": 216,
+    "legal_inputs": 128,
+    "properties_checked": 26,
+    "requirements_total": 7,
+    "requirements_passed": 7
+  }
+}

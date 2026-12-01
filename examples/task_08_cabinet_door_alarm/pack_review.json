@@ -1,0 +1,12 @@
+{
+  "review_mode": "scripted_acceptance_with_codex_review",
+  "draft_version": "20261130-145331-170937-d4b6af9a",
+  "original_draft_sha256": "38963b01703c31abc791f3deef4085aefccf81b5c8938a5f399381a83a965375",
+  "reviewed_draft_sha256": "861c622b58b532043f5427ef671c3eedcd45069be808132fbbe3188192669ae5",
+  "frozen_pack_sha256": "d1573d8a6986851fe7424935f59de9663b652c84f2251516c1d2404e6994f275",
+  "review_changes": [
+    "将开门响应和首拍开启要求映射到严格 2000 ms 的定时验证。",
+    "仅在门打开时要求已触发蜂鸣保持，照明钥匙可任意切换。",
+    "重新映射关门和再次开门的最小等待约束。保持原设备定义与接点约束。"
+  ]
+}

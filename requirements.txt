@@ -1,0 +1,9 @@
+streamlit>=1.45,<2
+openai>=1.75,<3
+jieba==0.42.1
+rank_bm25==0.2.2
+pypdf>=5,<7
+pytest>=8,<10
+setuptools<81
+jsonschema>=4,<5
+pywin32-ctypes==0.2.3; sys_platform == "win32"

@@ -1,0 +1,35 @@
+{
+  "equivalent": true,
+  "truncated": false,
+  "checked_states": 4,
+  "checked_transitions": 16,
+  "instruction_count": 87,
+  "io_map": {
+    "inputs": {
+      "STOP_OK": "X0",
+      "HIGH": "X1"
+    },
+    "outputs": {
+      "FILL": "Y0",
+      "ALARM": "Y1"
+    },
+    "states": {
+      "IDLE": "M0",
+      "FILLING": "M1",
+      "ALARM_ON": "M2",
+      "ALARM_FILL_CUT": "M3"
+    },
+    "timers": {},
+    "prev_inputs": {
+      "STOP_OK": "M100",
+      "HIGH": "M101"
+    },
+    "init_flag": "M200",
+    "fired_flag": "M201",
+    "trig_base": 300,
+    "next_base": 400,
+    "any_true_base": 500,
+    "any_false_base": 600
+  },
+  "mismatches": []
+}

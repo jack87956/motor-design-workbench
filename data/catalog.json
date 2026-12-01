@@ -1,0 +1,89 @@
+{
+  "_meta": {"ratio_advisory": [0.4, 0.95], "basis": "可调教学经验阈值，非厂家规范，需核对"},
+  "voltage": [
+    380,
+    400
+  ],
+  "contactor": [
+    {
+      "max_a": 9,
+      "max_kw": 4,
+      "spec": "LC1D09 系列，AC-3；线圈后缀按控制电源核定",
+      "source": "https://download.se.com/files?p_Doc_Ref=ZXPTESYSMOTOR"
+    },
+    {
+      "max_a": 12,
+      "max_kw": 5.5,
+      "spec": "LC1D12 系列，AC-3；线圈后缀按控制电源核定",
+      "source": "https://download.se.com/files?p_Doc_Ref=ZXPTESYSMOTOR"
+    },
+    {
+      "max_a": 18,
+      "max_kw": 7.5,
+      "spec": "LC1D18 系列，AC-3；线圈后缀按控制电源核定",
+      "source": "https://iportal.se.com/Contents/docs/SQD-LC1D18U7.PDF"
+    },
+    {
+      "max_a": 25,
+      "max_kw": 11,
+      "spec": "LC1D25 系列，AC-3；线圈后缀按控制电源核定",
+      "source": "https://download.se.com/files?p_Doc_Ref=ZXPTESYSMOTOR"
+    },
+    {
+      "max_a": 32,
+      "max_kw": 15,
+      "spec": "LC1D32 系列，AC-3；线圈后缀按控制电源核定",
+      "source": "https://download.se.com/files?p_Doc_Ref=ZXPTESYSMOTOR"
+    },
+    {
+      "max_a": 40,
+      "max_kw": 18.5,
+      "spec": "LC1D40A 系列，AC-3；线圈后缀按控制电源核定",
+      "source": "https://download.se.com/files?p_Doc_Ref=ZXPTESYSMOTOR"
+    },
+    {
+      "max_a": 50,
+      "max_kw": 22,
+      "spec": "LC1D50A 系列，AC-3；线圈后缀按控制电源核定",
+      "source": "https://download.se.com/files?p_Doc_Ref=ZXPTESYSMOTOR"
+    },
+    {
+      "max_a": 65,
+      "max_kw": 30,
+      "spec": "LC1D65A 系列，AC-3；线圈后缀按控制电源核定",
+      "source": "https://download.se.com/files?p_Doc_Ref=ZXPTESYSMOTOR"
+    }
+  ],
+  "relay": [
+    {
+      "low": 12,
+      "high": 18,
+      "spec": "LRD21",
+      "source": "https://iportal.se.com/Contents/docs/SQD-LRD21_DATA%20SHEET.PDF"
+    },
+    {
+      "low": 9,
+      "high": 13,
+      "spec": "LRD16",
+      "source": "https://download.se.com/files?filename=Catalog&p_Doc_Ref=MKTED210011EN"
+    },
+    {
+      "low": 23,
+      "high": 32,
+      "spec": "LRD32",
+      "source": "https://download.se.com/files?filename=Catalog&p_Doc_Ref=MKTED210011EN"
+    },
+    {
+      "low": 30,
+      "high": 40,
+      "spec": "LRD340",
+      "source": "https://download.se.com/files?filename=Catalog&p_Doc_Ref=MKTED210011EN"
+    },
+    {
+      "low": 48,
+      "high": 65,
+      "spec": "LRD365",
+      "source": "https://download.se.com/files?filename=Catalog&p_Doc_Ref=MKTED210011EN"
+    }
+  ]
+}

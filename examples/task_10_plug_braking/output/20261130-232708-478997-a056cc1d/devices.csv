@@ -1,0 +1,20 @@
+﻿器件,角色,说明
+SUPPLY,boundary,电源/边界端口
+QF,breaker,NSX100F TM40D（目录候选）
+KM1,contactor,LC1D32 系列，AC-3；线圈后缀按控制电源核定
+KM2,contactor,LC1D32 系列，AC-3；线圈后缀按控制电源核定
+R,resistor,三相反接制动限流电阻（本轮计算教学参考约 2.92 Ω/相，实际阻值与短时热容量待核）
+FR,thermal,LRD32，23–32 A / LRD340，30–40 A；候选待核
+M1,motor,三相异步电机 15 kW / 380 V / 30.1 A
+QF1,breaker,GV2ME32，整定范围 24–32 A
+CONTROL,boundary,电源/边界端口
+INPUT_SUPPLY,boundary,电源/边界端口
+PLC,plc,FX2N DI>=6 DO>=2 含定时器
+POWER,button,按钮/开关/故障辅助触点
+SB0,emergency,按钮/开关/故障辅助触点
+SB1,button,按钮/开关/故障辅助触点
+SB2,button,按钮/开关/故障辅助触点
+KS,speed_relay,速度继电器常开触点（与电机同轴安装，动作/复位转速整定待核）
+MI,interlock,接触器电气/机械互锁附件
+W_MAIN,wire,铜芯 10 mm²（教学参考）
+W1,wire,铜芯 10 mm²（教学参考）

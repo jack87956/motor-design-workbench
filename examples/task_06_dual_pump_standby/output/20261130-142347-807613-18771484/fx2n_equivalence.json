@@ -1,0 +1,48 @@
+{
+  "equivalent": true,
+  "truncated": false,
+  "checked_states": 16,
+  "checked_transitions": 576,
+  "instruction_count": 117,
+  "io_map": {
+    "inputs": {
+      "POWER": "X0",
+      "SB0": "X1",
+      "FR1": "X2",
+      "FR2": "X3",
+      "SB1": "X4"
+    },
+    "outputs": {
+      "KM1": "Y0",
+      "KM2": "Y1"
+    },
+    "states": {
+      "IDLE": "M0",
+      "KM1_RUN": "M1",
+      "DEADTIME": "M2",
+      "KM2_RUN": "M3"
+    },
+    "timers": {
+      "T_DEAD": {
+        "device": "T0",
+        "preset_ms": 2000.0,
+        "k": 20,
+        "active_bit": "M220"
+      }
+    },
+    "prev_inputs": {
+      "POWER": "M100",
+      "SB0": "M101",
+      "FR1": "M102",
+      "FR2": "M103",
+      "SB1": "M104"
+    },
+    "init_flag": "M200",
+    "fired_flag": "M201",
+    "trig_base": 300,
+    "next_base": 400,
+    "any_true_base": 500,
+    "any_false_base": 600
+  },
+  "mismatches": []
+}

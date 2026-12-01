@@ -1,0 +1,495 @@
+{
+  "passed": true,
+  "status": "pass",
+  "reason_codes": [],
+  "schema_errors": [],
+  "interface_errors": [],
+  "property_results": [
+    {
+      "id": "S1-DIR-MUTEX",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "S2-KM3-DEPENDS-ON-DIR",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "S3-HEALTH",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "S4-NO-COLD-AUTOSTART",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "S5-FWD-BRAKE-NEEDS-KS",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "S6-REV-BRAKE-NEEDS-KS",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "I1-INIT-OFF",
+      "kind": "initial",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "上电初始状态满足输出约束"
+    },
+    {
+      "id": "R1-REACH-FWD-RUN",
+      "kind": "reachability",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在合法输入约束下经 2 步可达",
+      "witness": [
+        {
+          "step": 0,
+          "from_state": "IDLE",
+          "to_state": "IDLE",
+          "inputs": [
+            "FR",
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [],
+          "transition": null,
+          "outputs": [],
+          "timers": {
+            "T_DEAD": "idle",
+            "T_BRAKE_MAX": "idle"
+          },
+          "counters": {}
+        },
+        {
+          "step": 1,
+          "from_state": "IDLE",
+          "to_state": "FWD_RUN",
+          "inputs": [
+            "FR",
+            "POWER",
+            "SB0",
+            "SB1"
+          ],
+          "expired_timers": [],
+          "transition": "start_fwd",
+          "outputs": [
+            "KM3",
+            "KMF"
+          ],
+          "timers": {
+            "T_DEAD": "idle",
+            "T_BRAKE_MAX": "idle"
+          },
+          "counters": {}
+        }
+      ]
+    },
+    {
+      "id": "R2-REACH-REV-RUN",
+      "kind": "reachability",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在合法输入约束下经 2 步可达",
+      "witness": [
+        {
+          "step": 0,
+          "from_state": "IDLE",
+          "to_state": "IDLE",
+          "inputs": [
+            "FR",
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [],
+          "transition": null,
+          "outputs": [],
+          "timers": {
+            "T_DEAD": "idle",
+            "T_BRAKE_MAX": "idle"
+          },
+          "counters": {}
+        },
+        {
+          "step": 1,
+          "from_state": "IDLE",
+          "to_state": "REV_RUN",
+          "inputs": [
+            "FR",
+            "POWER",
+            "SB0",
+            "SB2"
+          ],
+          "expired_timers": [],
+          "transition": "start_rev",
+          "outputs": [
+            "KM3",
+            "KMR"
+          ],
+          "timers": {
+            "T_DEAD": "idle",
+            "T_BRAKE_MAX": "idle"
+          },
+          "counters": {}
+        }
+      ]
+    },
+    {
+      "id": "R3-REACH-FWD-BRAKE",
+      "kind": "reachability",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在合法输入约束下经 4 步可达",
+      "witness": [
+        {
+          "step": 0,
+          "from_state": "IDLE",
+          "to_state": "IDLE",
+          "inputs": [
+            "FR",
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [],
+          "transition": null,
+          "outputs": [],
+          "timers": {
+            "T_DEAD": "idle",
+            "T_BRAKE_MAX": "idle"
+          },
+          "counters": {}
+        },
+        {
+          "step": 1,
+          "from_state": "IDLE",
+          "to_state": "FWD_RUN",
+          "inputs": [
+            "FR",
+            "POWER",
+            "SB0",
+            "SB1"
+          ],
+          "expired_timers": [],
+          "transition": "start_fwd",
+          "outputs": [
+            "KM3",
+            "KMF"
+          ],
+          "timers": {
+            "T_DEAD": "idle",
+            "T_BRAKE_MAX": "idle"
+          },
+          "counters": {}
+        },
+        {
+          "step": 2,
+          "from_state": "FWD_RUN",
+          "to_state": "FWD_BRAKE_DEAD",
+          "inputs": [
+            "FR",
+            "KS_FWD",
+            "POWER",
+            "SB0",
+            "SB3"
+          ],
+          "expired_timers": [],
+          "transition": "fwd_stop_to_dead",
+          "outputs": [],
+          "timers": {
+            "T_DEAD": "running",
+            "T_BRAKE_MAX": "idle"
+          },
+          "counters": {}
+        },
+        {
+          "step": 3,
+          "from_state": "FWD_BRAKE_DEAD",
+          "to_state": "FWD_BRAKE",
+          "inputs": [
+            "FR",
+            "KS_FWD",
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [
+            "T_DEAD"
+          ],
+          "transition": "fwd_dead_to_brake",
+          "outputs": [
+            "KMR"
+          ],
+          "timers": {
+            "T_DEAD": "idle",
+            "T_BRAKE_MAX": "running"
+          },
+          "counters": {}
+        }
+      ]
+    },
+    {
+      "id": "R4-REACH-REV-BRAKE",
+      "kind": "reachability",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在合法输入约束下经 4 步可达",
+      "witness": [
+        {
+          "step": 0,
+          "from_state": "IDLE",
+          "to_state": "IDLE",
+          "inputs": [
+            "FR",
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [],
+          "transition": null,
+          "outputs": [],
+          "timers": {
+            "T_DEAD": "idle",
+            "T_BRAKE_MAX": "idle"
+          },
+          "counters": {}
+        },
+        {
+          "step": 1,
+          "from_state": "IDLE",
+          "to_state": "REV_RUN",
+          "inputs": [
+            "FR",
+            "POWER",
+            "SB0",
+            "SB2"
+          ],
+          "expired_timers": [],
+          "transition": "start_rev",
+          "outputs": [
+            "KM3",
+            "KMR"
+          ],
+          "timers": {
+            "T_DEAD": "idle",
+            "T_BRAKE_MAX": "idle"
+          },
+          "counters": {}
+        },
+        {
+          "step": 2,
+          "from_state": "REV_RUN",
+          "to_state": "REV_BRAKE_DEAD",
+          "inputs": [
+            "FR",
+            "KS_REV",
+            "POWER",
+            "SB0",
+            "SB3"
+          ],
+          "expired_timers": [],
+          "transition": "rev_stop_to_dead",
+          "outputs": [],
+          "timers": {
+            "T_DEAD": "running",
+            "T_BRAKE_MAX": "idle"
+          },
+          "counters": {}
+        },
+        {
+          "step": 3,
+          "from_state": "REV_BRAKE_DEAD",
+          "to_state": "REV_BRAKE",
+          "inputs": [
+            "FR",
+            "KS_REV",
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [
+            "T_DEAD"
+          ],
+          "transition": "rev_dead_to_brake",
+          "outputs": [
+            "KMF"
+          ],
+          "timers": {
+            "T_DEAD": "idle",
+            "T_BRAKE_MAX": "running"
+          },
+          "counters": {}
+        }
+      ]
+    },
+    {
+      "id": "F1-START-FWD",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 4 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "F2-START-REV",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 4 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "F3-FWD-STOP-BRAKE",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在环境假设与定时器公平进展下，全部 3 条触发入口均必然到达目标"
+    },
+    {
+      "id": "F4-REV-STOP-BRAKE",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在环境假设与定时器公平进展下，全部 3 条触发入口均必然到达目标"
+    },
+    {
+      "id": "F5-FWD-BRAKE-CUTOFF",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 48 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "F6-REV-BRAKE-CUTOFF",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 48 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "T1-DEAD-FWD-TO-REV",
+      "kind": "timing",
+      "passed": true,
+      "reason_code": "ok",
+      "observed_min_ms": 300.0,
+      "required_min_ms": 300.0,
+      "message": "所有可达路径最小可保证时间间隔为 300 ms >= 300 ms"
+    },
+    {
+      "id": "T2-DEAD-REV-TO-FWD",
+      "kind": "timing",
+      "passed": true,
+      "reason_code": "ok",
+      "observed_min_ms": 300.0,
+      "required_min_ms": 300.0,
+      "message": "所有可达路径最小可保证时间间隔为 300 ms >= 300 ms"
+    },
+    {
+      "id": "T3-FWD-BRAKE-TIMEOUT",
+      "kind": "timing",
+      "passed": true,
+      "reason_code": "ok",
+      "observed_max_ms": 3000.0,
+      "observed_min_ms": 3000.0,
+      "message": "超时动作在 [1000, 5000] ms 内必然进入安全态"
+    },
+    {
+      "id": "T4-REV-BRAKE-TIMEOUT",
+      "kind": "timing",
+      "passed": true,
+      "reason_code": "ok",
+      "observed_max_ms": 3000.0,
+      "observed_min_ms": 3000.0,
+      "message": "超时动作在 [1000, 5000] ms 内必然进入安全态"
+    }
+  ],
+  "requirement_coverage": [
+    {
+      "id": "REQ-RPB-01",
+      "criticality": "safety",
+      "quote": "正转接触器 KMF 与反转接触器 KMR 严禁同时吸合；电阻短接接触器 KM3 仅在正转或反转运行时允许吸合。",
+      "property_ids": [
+        "S1-DIR-MUTEX",
+        "S2-KM3-DEPENDS-ON-DIR"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-RPB-02",
+      "criticality": "safety",
+      "quote": "失电、总急停或热过载立即切断全部输出，冷启动/复位首拍禁止自启。",
+      "property_ids": [
+        "S3-HEALTH",
+        "S4-NO-COLD-AUTOSTART",
+        "I1-INIT-OFF"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-RPB-03",
+      "criticality": "safety",
+      "quote": "串电阻反接制动期间（KM3 断开）仅在对应方向速度触点有效时允许对向接触器通电（正转制动需 KS_FWD=1、反转制动需 KS_REV=1），零速立即切除。",
+      "property_ids": [
+        "S5-FWD-BRAKE-NEEDS-KS",
+        "S6-REV-BRAKE-NEEDS-KS",
+        "F5-FWD-BRAKE-CUTOFF",
+        "F6-REV-BRAKE-CUTOFF"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-RPB-04",
+      "criticality": "timing",
+      "quote": "正反接触器切换须经至少 300 ms 灭弧死区；若速度继电器粘连，双向反接制动均须在 1000~5000 ms 内超时强制切除。",
+      "property_ids": [
+        "T1-DEAD-FWD-TO-REV",
+        "T2-DEAD-REV-TO-FWD",
+        "T3-FWD-BRAKE-TIMEOUT",
+        "T4-REV-BRAKE-TIMEOUT"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-RPB-05",
+      "criticality": "functional",
+      "quote": "初始待机态（命名 IDLE）按 SB1 进入正转全压运行（KMF+KM3），按 SB2 进入反转全压运行（KMR+KM3）；高速停机按 SB3 经死区切入对向串电阻反接制动（断开 KM3）。",
+      "property_ids": [
+        "R1-REACH-FWD-RUN",
+        "R2-REACH-REV-RUN",
+        "R3-REACH-FWD-BRAKE",
+        "R4-REACH-REV-BRAKE",
+        "F1-START-FWD",
+        "F2-START-REV",
+        "F3-FWD-STOP-BRAKE",
+        "F4-REV-STOP-BRAKE"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    }
+  ],
+  "pack_sha256": "35869f4ff26de87865265a6adcf3d1d2e3e07538392c2dcaa4837fd9c398e1db",
+  "spec_sha256": "bd4f6659ea12a4e035c9f34d41b65296b30be60c487d3875e7a2bc04aa2e637c",
+  "stats": {
+    "reachable_nodes": 69,
+    "legal_inputs": 96,
+    "properties_checked": 21,
+    "requirements_total": 5,
+    "requirements_passed": 5
+  }
+}

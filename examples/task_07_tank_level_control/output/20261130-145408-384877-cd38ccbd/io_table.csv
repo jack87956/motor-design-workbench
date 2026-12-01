@@ -1,0 +1,5 @@
+﻿方向,信号,PLC地址,对应器件,控制端子
+输入,STOP_OK,X0,S0,PLC/X0
+输入,HIGH,X1,LS1,PLC/X1
+输出,FILL,Y0,KA1 → YV1,PLC/Y0
+输出,ALARM,Y1,KA2 → HA1,PLC/Y1

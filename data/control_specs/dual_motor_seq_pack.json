@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_dual_motor_seq_v1",
+  "title": "无预置模板新场景：双电机顺序启停带延时联锁冻结验收性质包",
+  "frozen": true,
+  "required_inputs": ["POWER", "SB0", "FR1", "FR2", "SB1", "SB2", "SB3"],
+  "required_outputs": ["KM1", "KM2"],
+  "environment_assumptions": [
+    {
+      "id": "ENV_NO_SIMULTANEOUS_START_M1STOP",
+      "description": "物理双联互锁按钮：启动按钮 SB1 与 M1 停机按钮 SB3 不会同时按下",
+      "expr": {"not_both": [{"input": "SB1"}, {"input": "SB3"}]}
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-DM-SAFE-01",
+      "criticality": "safety",
+      "quote": "辅机 M2（KM2）严禁在主机 M1（KM1）未运行时单独吸合。",
+      "property_ids": ["P_SAFE_KM2_REQUIRES_KM1"]
+    },
+    {
+      "id": "REQ-DM-SAFE-02",
+      "criticality": "safety",
+      "quote": "控制电源失电、总急停 SB0 动作、或任一电机过载（FR1=0 或 FR2=0）时，必须立即同时停止 KM1 与 KM2；复位后禁止自动重启。",
+      "property_ids": ["P_SAFE_HEALTH", "P_RESP_ESTOP", "P_RESP_FR2_TRIPS_ALL", "P_RESP_NO_AUTORESTART"]
+    },
+    {
+      "id": "REQ-DM-SAFE-03",
+      "criticality": "safety",
+      "quote": "正常逆序停机联锁：当辅机 KM2 仍在运行时，按下 M1 停止按钮 SB3 禁止直接停止主机 KM1；必须先由 SB2 停止 KM2 后，再按 SB3 才允许停止 KM1。",
+      "property_ids": ["P_RESP_BLOCK_M1_STOP_WHILE_M2_ON", "P_RESP_STOP_M2_THEN_M1"]
+    },
+    {
+      "id": "REQ-DM-TIME-01",
+      "criticality": "timing",
+      "quote": "主机 KM1 吸合后，必须经过至少 5000 ms 的延时联锁定时，才允许投入辅机 KM2。",
+      "property_ids": ["P_TIME_SEQ_5000MS"]
+    },
+    {
+      "id": "REQ-DM-FUNC-01",
+      "criticality": "functional",
+      "quote": "在满足环境约束的合法输入下，按下启动按钮 SB1 后系统依次投入 KM1 与 KM2，且单机 KM1 态与双机联锁态均可到达。",
+      "property_ids": ["P_REACH_KM1_ONLY", "P_REACH_BOTH", "P_RESP_SEQ_START", "P_SAFE_PRIMARY_START_EDGE"]
+    }
+  ],
+  "properties": [
+    {"id": "P_SAFE_PRIMARY_START_EDGE", "kind": "safety", "description": "主机 KM1 吸合须由健康条件下的 SB1 上升沿触发。辅机仍按既有延时联锁投入。", "check_initial": true, "expr": {"implies": [{"rising_output": "KM1"}, {"and": [{"rising_input": "SB1"}, {"prev_input": "POWER"}, {"prev_input": "SB0"}, {"prev_input": "FR1"}, {"prev_input": "FR2"}, {"not": {"input": "SB3"}}]}]}},
+    {
+      "id": "P_SAFE_KM2_REQUIRES_KM1",
+      "kind": "safety",
+      "check_initial": true,
+      "description": "任意可达状态下 KM2=1 必有 KM1=1",
+      "expr": {"implies": [{"output": "KM2"}, {"output": "KM1"}]}
+    },
+    {
+      "id": "P_SAFE_HEALTH",
+      "kind": "safety",
+      "description": "失电、总急停或任一热继电器动作立即全停",
+      "expr": {
+        "implies": [
+          {"or": [
+            {"not": {"input": "POWER"}},
+            {"not": {"input": "SB0"}},
+            {"not": {"input": "FR1"}},
+            {"not": {"input": "FR2"}}
+          ]},
+          {"all_outputs_off": true}
+        ]
+      }
+    },
+    {
+      "id": "P_REACH_KM1_ONLY",
+      "kind": "reachability",
+      "description": "合法输入下仅 KM1 运行态可达",
+      "target": {"and": [{"output": "KM1"}, {"not": {"output": "KM2"}}]}
+    },
+    {
+      "id": "P_REACH_BOTH",
+      "kind": "reachability",
+      "description": "合法输入下 KM1 与 KM2 双机联锁运行态可达",
+      "target": {"and": [{"output": "KM1"}, {"output": "KM2"}]}
+    },
+    {
+      "id": "P_RESP_SEQ_START",
+      "kind": "response",
+      "description": "健康待机下按 SB1 上升沿，保持健康且不按停机按钮时必然顺序进入双机运行",
+      "when": {
+        "and": [
+          {"all_outputs_off": true},
+          {"prev_input": "POWER"},
+          {"prev_input": "SB0"},
+          {"prev_input": "FR1"},
+          {"prev_input": "FR2"},
+          {"not": {"prev_input": "SB1"}}
+        ]
+      },
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR1"},
+          {"input": "FR2"},
+          {"not": {"input": "SB2"}},
+          {"not": {"input": "SB3"}},
+          {"rising_input": "SB1"}
+        ]
+      },
+      "hold_assumptions": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR1"},
+          {"input": "FR2"},
+          {"not": {"input": "SB2"}},
+          {"not": {"input": "SB3"}}
+        ]
+      },
+      "must_reach": {"and": [{"output": "KM1"}, {"output": "KM2"}]},
+      "max_steps": 4
+    },
+    {
+      "id": "P_RESP_BLOCK_M1_STOP_WHILE_M2_ON",
+      "kind": "response",
+      "description": "双机运行中单独按 M1 停机按钮 SB3（未按 SB2 且健康）禁止停止 KM1",
+      "when": {"and": [{"output": "KM1"}, {"output": "KM2"}]},
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR1"},
+          {"input": "FR2"},
+          {"not": {"input": "SB2"}},
+          {"input": "SB3"}
+        ]
+      },
+      "must_reach": {"and": [{"output": "KM1"}, {"output": "KM2"}]},
+      "max_steps": 1
+    },
+    {
+      "id": "P_RESP_STOP_M2_THEN_M1",
+      "kind": "response",
+      "description": "双机运行时按 SB2 可先停 KM2 并保持 KM1；随后在仅 KM1 保持态按 SB3 可停 KM1",
+      "when": {"and": [{"output": "KM1"}, {"output": "KM2"}]},
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR1"},
+          {"input": "FR2"},
+          {"input": "SB2"},
+          {"not": {"input": "SB3"}}
+        ]
+      },
+      "hold_assumptions": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR1"},
+          {"input": "FR2"},
+          {"not": {"input": "SB2"}},
+          {"input": "SB3"}
+        ]
+      },
+      "must_reach": {"all_outputs_off": true},
+      "max_steps": 3
+    },
+    {
+      "id": "P_RESP_ESTOP",
+      "kind": "response",
+      "description": "任意运行态总急停 SB0=0 立即全停",
+      "when": {"output": "KM1"},
+      "trigger": {"not": {"input": "SB0"}},
+      "must_reach": {"all_outputs_off": true},
+      "max_steps": 1
+    },
+    {
+      "id": "P_RESP_FR2_TRIPS_ALL",
+      "kind": "response",
+      "description": "双机运行中辅机过载 FR2=0 立即全停（KM1 与 KM2 均断开）",
+      "when": {"and": [{"output": "KM1"}, {"output": "KM2"}]},
+      "trigger": {"not": {"input": "FR2"}},
+      "must_reach": {"all_outputs_off": true},
+      "max_steps": 1
+    },
+    {
+      "id": "P_RESP_NO_AUTORESTART",
+      "kind": "response",
+      "description": "失电/急停/过载复位周期即使 SB1 保持为高也禁止自动重启",
+      "when": {
+        "and": [
+          {"all_outputs_off": true},
+          {"or": [
+            {"not": {"prev_input": "POWER"}},
+            {"not": {"prev_input": "SB0"}},
+            {"not": {"prev_input": "FR1"}},
+            {"not": {"prev_input": "FR2"}}
+          ]}
+        ]
+      },
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR1"},
+          {"input": "FR2"},
+          {"input": "SB1"}
+        ]
+      },
+      "must_reach": {"all_outputs_off": true},
+      "max_steps": 1
+    },
+    {
+      "id": "P_TIME_SEQ_5000MS",
+      "kind": "timing",
+      "subtype": "min_delay_between",
+      "description": "主机 KM1 启动到辅机 KM2 投入的最短可保证物理延时 >= 5000 ms",
+      "from_event": {"rising_output": "KM1"},
+      "to_event": {"rising_output": "KM2"},
+      "reset_on": {"all_outputs_off": true},
+      "min_ms": 5000
+    }
+  ]
+}

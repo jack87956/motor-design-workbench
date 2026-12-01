@@ -1,0 +1,13 @@
+﻿器件,角色,说明
+SUPPLY,boundary,电源/边界端口
+INPUT_SUPPLY,boundary,电源/边界端口
+CONTROL,boundary,电源/边界端口
+PLC,plc,FX2N 继电器输出方案，至少 2 DI / 2 DO
+S0,dry_contact,停止按钮，2 组独立常闭干接点
+LS1,dry_contact,高液位浮球，1 组独立常开干接点
+QF1,protection,YV1 支路直流过电流保护器，规格待核
+KA1,relay,24 V DC 线圈，独立常开触点，触点直流负载能力及线圈抑制措施待核
+YV1,solenoid,24 V DC 进水电磁阀（电磁阀），额定电流待核
+QF2,protection,HA1 支路直流过电流保护器，规格待核
+KA2,relay,24 V DC 线圈，独立常开触点，触点直流负载能力及线圈抑制措施待核
+HA1,alarm,24 V DC 声光报警器（报警器），额定电流待核

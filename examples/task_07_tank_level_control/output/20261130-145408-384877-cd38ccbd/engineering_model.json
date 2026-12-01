@@ -1,0 +1,796 @@
+{
+  "schema_version": 1,
+  "devices": [
+    {
+      "id": "SUPPLY",
+      "label": "24 V DC",
+      "role": "boundary"
+    },
+    {
+      "id": "INPUT_SUPPLY",
+      "label": "24 V DC",
+      "role": "boundary"
+    },
+    {
+      "id": "CONTROL",
+      "label": "24 V DC",
+      "role": "boundary"
+    },
+    {
+      "id": "PLC",
+      "label": "PLC · 逻辑接口",
+      "kind": "plc",
+      "bom": {
+        "器件": "PLC",
+        "数量": 1,
+        "规格": "FX2N 继电器输出方案，至少 2 DI / 2 DO",
+        "依据": "pack:pack_level_alarm_dc24_v1"
+      }
+    },
+    {
+      "id": "S0",
+      "label": "S0 · 停止按钮",
+      "kind": "dry_contact",
+      "bom": {
+        "器件": "S0",
+        "数量": 1,
+        "规格": "停止按钮，2 组独立常闭干接点",
+        "依据": "pack:pack_level_alarm_dc24_v1"
+      }
+    },
+    {
+      "id": "LS1",
+      "label": "LS1 · 高液位浮球",
+      "kind": "dry_contact",
+      "bom": {
+        "器件": "LS1",
+        "数量": 1,
+        "规格": "高液位浮球，1 组独立常开干接点",
+        "依据": "pack:pack_level_alarm_dc24_v1"
+      }
+    },
+    {
+      "id": "QF1",
+      "label": "QF1 · 支路保护",
+      "kind": "protection",
+      "bom": {
+        "器件": "QF1",
+        "数量": 1,
+        "规格": "YV1 支路直流过电流保护器，规格待核",
+        "依据": "pack:pack_level_alarm_dc24_v1"
+      }
+    },
+    {
+      "id": "KA1",
+      "label": "KA1 · YV1 中间继电器",
+      "kind": "relay",
+      "bom": {
+        "器件": "KA1",
+        "数量": 1,
+        "规格": "24 V DC 线圈，独立常开触点，触点直流负载能力及线圈抑制措施待核",
+        "依据": "pack:pack_level_alarm_dc24_v1"
+      }
+    },
+    {
+      "id": "YV1",
+      "label": "YV1 · 进水电磁阀",
+      "kind": "solenoid",
+      "bom": {
+        "器件": "YV1",
+        "数量": 1,
+        "规格": "24 V DC 进水电磁阀（电磁阀），额定电流待核",
+        "依据": "pack:pack_level_alarm_dc24_v1"
+      }
+    },
+    {
+      "id": "QF2",
+      "label": "QF2 · 支路保护",
+      "kind": "protection",
+      "bom": {
+        "器件": "QF2",
+        "数量": 1,
+        "规格": "HA1 支路直流过电流保护器，规格待核",
+        "依据": "pack:pack_level_alarm_dc24_v1"
+      }
+    },
+    {
+      "id": "KA2",
+      "label": "KA2 · HA1 中间继电器",
+      "kind": "relay",
+      "bom": {
+        "器件": "KA2",
+        "数量": 1,
+        "规格": "24 V DC 线圈，独立常开触点，触点直流负载能力及线圈抑制措施待核",
+        "依据": "pack:pack_level_alarm_dc24_v1"
+      }
+    },
+    {
+      "id": "HA1",
+      "label": "HA1 · 声光报警器",
+      "kind": "alarm",
+      "bom": {
+        "器件": "HA1",
+        "数量": 1,
+        "规格": "24 V DC 声光报警器（报警器），额定电流待核",
+        "依据": "pack:pack_level_alarm_dc24_v1"
+      }
+    }
+  ],
+  "parts": [
+    {
+      "id": "SUPPLY/feed",
+      "device": "SUPPLY",
+      "sheet": "main",
+      "kind": "port",
+      "label": "+24 V"
+    },
+    {
+      "id": "SUPPLY/return",
+      "device": "SUPPLY",
+      "sheet": "main",
+      "kind": "port",
+      "label": "0 V"
+    },
+    {
+      "id": "INPUT_SUPPLY/feed",
+      "device": "INPUT_SUPPLY",
+      "sheet": "control",
+      "kind": "port",
+      "label": "受保护 +24 V"
+    },
+    {
+      "id": "INPUT_SUPPLY/return",
+      "device": "INPUT_SUPPLY",
+      "sheet": "control",
+      "kind": "port",
+      "label": "0 V"
+    },
+    {
+      "id": "PLC/DI_COMMON",
+      "device": "PLC",
+      "sheet": "control",
+      "kind": "port",
+      "label": "输入公共端"
+    },
+    {
+      "id": "CONTROL/feed",
+      "device": "CONTROL",
+      "sheet": "control",
+      "kind": "port",
+      "label": "受保护 +24 V"
+    },
+    {
+      "id": "CONTROL/return",
+      "device": "CONTROL",
+      "sheet": "control",
+      "kind": "port",
+      "label": "0 V"
+    },
+    {
+      "id": "S0/sense",
+      "device": "S0",
+      "sheet": "control",
+      "kind": "nc",
+      "label": "STOP_OK 采样"
+    },
+    {
+      "id": "PLC/X0",
+      "device": "PLC",
+      "sheet": "control",
+      "kind": "input",
+      "label": "X0",
+      "address": "X0"
+    },
+    {
+      "id": "LS1/sense",
+      "device": "LS1",
+      "sheet": "control",
+      "kind": "no",
+      "label": "HIGH 采样"
+    },
+    {
+      "id": "PLC/X1",
+      "device": "PLC",
+      "sheet": "control",
+      "kind": "input",
+      "label": "X1",
+      "address": "X1"
+    },
+    {
+      "id": "QF1/branch",
+      "device": "QF1",
+      "sheet": "main",
+      "kind": "breaker",
+      "label": "支路过流保护"
+    },
+    {
+      "id": "KA1/power",
+      "device": "KA1",
+      "sheet": "main",
+      "kind": "no",
+      "label": "继电器常开触点"
+    },
+    {
+      "id": "YV1/load",
+      "device": "YV1",
+      "sheet": "main",
+      "kind": "load",
+      "label": "电磁阀"
+    },
+    {
+      "id": "PLC/Y0",
+      "device": "PLC",
+      "sheet": "control",
+      "kind": "driver",
+      "label": "Y0 继电器输出",
+      "address": "Y0"
+    },
+    {
+      "id": "S0/cut_Y0",
+      "device": "S0",
+      "sheet": "control",
+      "kind": "nc",
+      "label": "切断 YV1"
+    },
+    {
+      "id": "KA1/coil",
+      "device": "KA1",
+      "sheet": "control",
+      "kind": "coil",
+      "label": "24 V DC 线圈"
+    },
+    {
+      "id": "QF2/branch",
+      "device": "QF2",
+      "sheet": "main",
+      "kind": "breaker",
+      "label": "支路过流保护"
+    },
+    {
+      "id": "KA2/power",
+      "device": "KA2",
+      "sheet": "main",
+      "kind": "no",
+      "label": "继电器常开触点"
+    },
+    {
+      "id": "HA1/load",
+      "device": "HA1",
+      "sheet": "main",
+      "kind": "load",
+      "label": "报警器"
+    },
+    {
+      "id": "PLC/Y1",
+      "device": "PLC",
+      "sheet": "control",
+      "kind": "driver",
+      "label": "Y1 继电器输出",
+      "address": "Y1"
+    },
+    {
+      "id": "KA2/coil",
+      "device": "KA2",
+      "sheet": "control",
+      "kind": "coil",
+      "label": "24 V DC 线圈"
+    }
+  ],
+  "terminals": [
+    {
+      "id": "SUPPLY/feed/out",
+      "part": "SUPPLY/feed",
+      "label": "feed.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "SUPPLY/return/in",
+      "part": "SUPPLY/return",
+      "label": "return.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "INPUT_SUPPLY/feed/out",
+      "part": "INPUT_SUPPLY/feed",
+      "label": "feed.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "INPUT_SUPPLY/return/in",
+      "part": "INPUT_SUPPLY/return",
+      "label": "return.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/DI_COMMON/common",
+      "part": "PLC/DI_COMMON",
+      "label": "DI_COMMON.common",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "CONTROL/feed/out",
+      "part": "CONTROL/feed",
+      "label": "feed.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "CONTROL/return/in",
+      "part": "CONTROL/return",
+      "label": "return.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "S0/sense/in",
+      "part": "S0/sense",
+      "label": "sense.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "S0/sense/out",
+      "part": "S0/sense",
+      "label": "sense.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/X0/signal",
+      "part": "PLC/X0",
+      "label": "X0.signal",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "LS1/sense/in",
+      "part": "LS1/sense",
+      "label": "sense.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "LS1/sense/out",
+      "part": "LS1/sense",
+      "label": "sense.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/X1/signal",
+      "part": "PLC/X1",
+      "label": "X1.signal",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "QF1/branch/in",
+      "part": "QF1/branch",
+      "label": "branch.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "QF1/branch/out",
+      "part": "QF1/branch",
+      "label": "branch.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KA1/power/in",
+      "part": "KA1/power",
+      "label": "power.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KA1/power/out",
+      "part": "KA1/power",
+      "label": "power.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "YV1/load/positive",
+      "part": "YV1/load",
+      "label": "load.positive",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "YV1/load/negative",
+      "part": "YV1/load",
+      "label": "load.negative",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/Y0/common",
+      "part": "PLC/Y0",
+      "label": "Y0.common",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/Y0/out",
+      "part": "PLC/Y0",
+      "label": "Y0.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "S0/cut_Y0/in",
+      "part": "S0/cut_Y0",
+      "label": "cut_Y0.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "S0/cut_Y0/out",
+      "part": "S0/cut_Y0",
+      "label": "cut_Y0.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KA1/coil/positive",
+      "part": "KA1/coil",
+      "label": "coil.positive",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KA1/coil/negative",
+      "part": "KA1/coil",
+      "label": "coil.negative",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "QF2/branch/in",
+      "part": "QF2/branch",
+      "label": "branch.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "QF2/branch/out",
+      "part": "QF2/branch",
+      "label": "branch.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KA2/power/in",
+      "part": "KA2/power",
+      "label": "power.in",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KA2/power/out",
+      "part": "KA2/power",
+      "label": "power.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "HA1/load/positive",
+      "part": "HA1/load",
+      "label": "load.positive",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "HA1/load/negative",
+      "part": "HA1/load",
+      "label": "load.negative",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/Y1/common",
+      "part": "PLC/Y1",
+      "label": "Y1.common",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "PLC/Y1/out",
+      "part": "PLC/Y1",
+      "label": "Y1.out",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KA2/coil/positive",
+      "part": "KA2/coil",
+      "label": "coil.positive",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    },
+    {
+      "id": "KA2/coil/negative",
+      "part": "KA2/coil",
+      "label": "coil.negative",
+      "manufacturer_terminal": null,
+      "status": "待核"
+    }
+  ],
+  "nets": [
+    {
+      "id": "di.return",
+      "sheet": "control"
+    },
+    {
+      "id": "di.X0",
+      "sheet": "control"
+    },
+    {
+      "id": "di.X1",
+      "sheet": "control"
+    },
+    {
+      "id": "load.Y0.protect",
+      "sheet": "main"
+    },
+    {
+      "id": "load.Y0.supply",
+      "sheet": "main"
+    },
+    {
+      "id": "do.Y0.STOP_OK",
+      "sheet": "control"
+    },
+    {
+      "id": "do.Y0.coil",
+      "sheet": "control"
+    },
+    {
+      "id": "load.Y1.protect",
+      "sheet": "main"
+    },
+    {
+      "id": "load.Y1.supply",
+      "sheet": "main"
+    },
+    {
+      "id": "do.Y1.coil",
+      "sheet": "control"
+    },
+    {
+      "id": "load.positive",
+      "sheet": "main"
+    },
+    {
+      "id": "load.negative",
+      "sheet": "main"
+    },
+    {
+      "id": "di.feed",
+      "sheet": "control"
+    },
+    {
+      "id": "control.permit",
+      "sheet": "control"
+    },
+    {
+      "id": "control.return",
+      "sheet": "control"
+    }
+  ],
+  "wires": [
+    {
+      "id": "di.return/w1",
+      "net": "di.return",
+      "a": "INPUT_SUPPLY/return/in",
+      "b": "PLC/DI_COMMON/common"
+    },
+    {
+      "id": "di.X0/w1",
+      "net": "di.X0",
+      "a": "S0/sense/out",
+      "b": "PLC/X0/signal"
+    },
+    {
+      "id": "di.X1/w1",
+      "net": "di.X1",
+      "a": "LS1/sense/out",
+      "b": "PLC/X1/signal"
+    },
+    {
+      "id": "load.Y0.protect/w1",
+      "net": "load.Y0.protect",
+      "a": "QF1/branch/out",
+      "b": "KA1/power/in"
+    },
+    {
+      "id": "load.Y0.supply/w1",
+      "net": "load.Y0.supply",
+      "a": "KA1/power/out",
+      "b": "YV1/load/positive"
+    },
+    {
+      "id": "do.Y0.STOP_OK/w1",
+      "net": "do.Y0.STOP_OK",
+      "a": "PLC/Y0/out",
+      "b": "S0/cut_Y0/in"
+    },
+    {
+      "id": "do.Y0.coil/w1",
+      "net": "do.Y0.coil",
+      "a": "S0/cut_Y0/out",
+      "b": "KA1/coil/positive"
+    },
+    {
+      "id": "load.Y1.protect/w1",
+      "net": "load.Y1.protect",
+      "a": "QF2/branch/out",
+      "b": "KA2/power/in"
+    },
+    {
+      "id": "load.Y1.supply/w1",
+      "net": "load.Y1.supply",
+      "a": "KA2/power/out",
+      "b": "HA1/load/positive"
+    },
+    {
+      "id": "do.Y1.coil/w1",
+      "net": "do.Y1.coil",
+      "a": "PLC/Y1/out",
+      "b": "KA2/coil/positive"
+    },
+    {
+      "id": "load.positive/w1",
+      "net": "load.positive",
+      "a": "SUPPLY/feed/out",
+      "b": "QF1/branch/in"
+    },
+    {
+      "id": "load.positive/w2",
+      "net": "load.positive",
+      "a": "SUPPLY/feed/out",
+      "b": "QF2/branch/in"
+    },
+    {
+      "id": "load.negative/w1",
+      "net": "load.negative",
+      "a": "SUPPLY/return/in",
+      "b": "YV1/load/negative"
+    },
+    {
+      "id": "load.negative/w2",
+      "net": "load.negative",
+      "a": "SUPPLY/return/in",
+      "b": "HA1/load/negative"
+    },
+    {
+      "id": "di.feed/w1",
+      "net": "di.feed",
+      "a": "INPUT_SUPPLY/feed/out",
+      "b": "S0/sense/in"
+    },
+    {
+      "id": "di.feed/w2",
+      "net": "di.feed",
+      "a": "INPUT_SUPPLY/feed/out",
+      "b": "LS1/sense/in"
+    },
+    {
+      "id": "control.permit/w1",
+      "net": "control.permit",
+      "a": "CONTROL/feed/out",
+      "b": "PLC/Y0/common"
+    },
+    {
+      "id": "control.permit/w2",
+      "net": "control.permit",
+      "a": "CONTROL/feed/out",
+      "b": "PLC/Y1/common"
+    },
+    {
+      "id": "control.return/w1",
+      "net": "control.return",
+      "a": "CONTROL/return/in",
+      "b": "KA1/coil/negative"
+    },
+    {
+      "id": "control.return/w2",
+      "net": "control.return",
+      "a": "CONTROL/return/in",
+      "b": "KA2/coil/negative"
+    }
+  ],
+  "bindings": [
+    {
+      "id": "bind.X0",
+      "device": "S0",
+      "part": "S0/sense",
+      "interface": "PLC/X0",
+      "signal": "STOP_OK",
+      "address": "X0",
+      "direction": "输入"
+    },
+    {
+      "id": "bind.X1",
+      "device": "LS1",
+      "part": "LS1/sense",
+      "interface": "PLC/X1",
+      "signal": "HIGH",
+      "address": "X1",
+      "direction": "输入"
+    },
+    {
+      "id": "bind.Y0",
+      "device": "KA1",
+      "part": "KA1/coil",
+      "interface": "PLC/Y0",
+      "signal": "FILL",
+      "address": "Y0",
+      "direction": "输出"
+    },
+    {
+      "id": "bind.Y1",
+      "device": "KA2",
+      "part": "KA2/coil",
+      "interface": "PLC/Y1",
+      "signal": "ALARM",
+      "address": "Y1",
+      "direction": "输出"
+    }
+  ],
+  "interlocks": [],
+  "spec": {
+    "name": "24V DC 水箱液位控制与声光报警",
+    "sha256": "28a355ac1cd3b5d1ac5f0a6696d9cfbaccea07b810628c156a74806dac5af88d",
+    "topology": "dc24_discrete",
+    "inputs": [
+      "STOP_OK",
+      "HIGH"
+    ],
+    "outputs": [
+      "FILL",
+      "ALARM"
+    ]
+  },
+  "basis": "24 V DC 电源依据 task.md 与冻结设备定义 pack:pack_level_alarm_dc24_v1",
+  "pending": [
+    "核对负载额定和浪涌电流、直流触点容量、支路保护规格及电源裕量。",
+    "核对 FX2N 完整型号、继电器输出公共端分组、实际可用点数及输入公共端接法。",
+    "按设备资料复核直流感性负载及中间继电器线圈的抑制措施、独立触点数和安全等级。"
+  ],
+  "load_branches": [
+    {
+      "signal": "FILL",
+      "device": "YV1",
+      "relay": "KA1",
+      "address": "Y0",
+      "series": [
+        "QF1/branch",
+        "KA1/power",
+        "YV1/load"
+      ],
+      "cutoff_inputs": [
+        "STOP_OK"
+      ]
+    },
+    {
+      "signal": "ALARM",
+      "device": "HA1",
+      "relay": "KA2",
+      "address": "Y1",
+      "series": [
+        "QF2/branch",
+        "KA2/power",
+        "HA1/load"
+      ],
+      "cutoff_inputs": []
+    }
+  ]
+}

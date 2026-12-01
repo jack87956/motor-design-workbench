@@ -1,0 +1,230 @@
+{
+  "passed": true,
+  "status": "pass",
+  "reason_codes": [],
+  "schema_errors": [],
+  "interface_errors": [],
+  "property_results": [
+    {
+      "id": "P-INIT-NO-OUTPUT",
+      "kind": "initial",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "上电初始状态满足输出约束"
+    },
+    {
+      "id": "P-SAFE-LIGHT-INTERLOCK",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "P-REACH-LIGHT",
+      "kind": "reachability",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在合法输入约束下经 1 步可达",
+      "witness": [
+        {
+          "step": 0,
+          "from_state": "S_CLOSED",
+          "to_state": "S_DOOR_TIMING",
+          "inputs": [
+            "DOOR_OPEN",
+            "LIGHT_OK"
+          ],
+          "expired_timers": [],
+          "transition": "T01_DOOR_OPEN_TIMING",
+          "outputs": [
+            "LIGHT"
+          ],
+          "timers": {
+            "T_DOOR": "running"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P-REACH-BUZZ",
+      "kind": "reachability",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在合法输入约束下经 2 步可达",
+      "witness": [
+        {
+          "step": 0,
+          "from_state": "S_CLOSED",
+          "to_state": "S_DOOR_TIMING_DARK",
+          "inputs": [
+            "DOOR_OPEN"
+          ],
+          "expired_timers": [],
+          "transition": "T02_DOOR_OPEN_TIMING_DARK",
+          "outputs": [],
+          "timers": {
+            "T_DOOR": "running"
+          }
+        },
+        {
+          "step": 1,
+          "from_state": "S_DOOR_TIMING_DARK",
+          "to_state": "S_ALARM_DARK",
+          "inputs": [
+            "DOOR_OPEN"
+          ],
+          "expired_timers": [
+            "T_DOOR"
+          ],
+          "transition": "T05_TIMEOUT_ALARM_DARK",
+          "outputs": [
+            "BUZZER"
+          ],
+          "timers": {
+            "T_DOOR": "idle"
+          }
+        }
+      ]
+    },
+    {
+      "id": "P-RESP-LIGHT-ON",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 7 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P-RESP-LIGHT-OFF",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 21 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P-RESP-BUZZ-OFF",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 14 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P-RESP-BUZZ-INDEP",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 4 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "P-TIME-BUZZ-MIN",
+      "kind": "timing",
+      "passed": true,
+      "reason_code": "ok",
+      "observed_min_ms": 2000.0,
+      "required_min_ms": 2000.0,
+      "message": "所有可达路径最小可保证时间间隔为 2000 ms >= 2000 ms"
+    },
+    {
+      "id": "P-TIME-BUZZ-TIMEOUT",
+      "kind": "timing",
+      "passed": true,
+      "reason_code": "ok",
+      "observed_max_ms": 2000.0,
+      "observed_min_ms": 2000.0,
+      "message": "超时动作在 [2000, 2000] ms 内必然进入安全态"
+    },
+    {
+      "id": "HW-CUTOFF-LIGHT",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    }
+  ],
+  "requirement_coverage": [
+    {
+      "id": "REQ-CAB-SAFE-01",
+      "criticality": "safety",
+      "quote": "照明钥匙开关 SK5 为常闭干接点，信号 LIGHT_OK。钥匙禁用时断开，采样为 0。LIGHT_OK=0 时禁止照明，蜂鸣报警支路与照明钥匙开关相独立。",
+      "property_ids": [
+        "P-SAFE-LIGHT-INTERLOCK"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-CAB-SAFE-02",
+      "criticality": "safety",
+      "quote": "上电初始无输出。",
+      "property_ids": [
+        "P-INIT-NO-OUTPUT"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-CAB-FUNC-01",
+      "criticality": "functional",
+      "quote": "工作照明灯 HL2（输出 LIGHT）当且仅当 DOOR_OPEN=1 且 LIGHT_OK=1 时当拍点亮。",
+      "property_ids": [
+        "P-RESP-LIGHT-ON",
+        "P-RESP-LIGHT-OFF",
+        "P-REACH-LIGHT"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-CAB-FUNC-02",
+      "criticality": "functional",
+      "quote": "计时和报警与照明钥匙位置无关。",
+      "property_ids": [
+        "P-RESP-BUZZ-INDEP",
+        "P-TIME-BUZZ-TIMEOUT"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-CAB-TIME-01",
+      "criticality": "timing",
+      "quote": "从开门开始计时 2000 ms。柜门连续开启满 2000 ms 时，蜂鸣器 BZ3（输出 BUZZER）必须发声；未满 2000 ms 禁止发声。",
+      "property_ids": [
+        "P-TIME-BUZZ-MIN",
+        "P-TIME-BUZZ-TIMEOUT"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-CAB-TIME-02",
+      "criticality": "timing",
+      "quote": "关门时蜂鸣当拍停止，计时器清零。再次开门须重新等待 2000 ms。",
+      "property_ids": [
+        "P-RESP-BUZZ-OFF",
+        "P-TIME-BUZZ-MIN"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-CAB-FUNC-03",
+      "criticality": "functional",
+      "quote": "第一拍如果已经检测到柜门打开，开始计时。",
+      "property_ids": [
+        "P-TIME-BUZZ-MIN",
+        "P-TIME-BUZZ-TIMEOUT"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    }
+  ],
+  "pack_sha256": "d1573d8a6986851fe7424935f59de9663b652c84f2251516c1d2404e6994f275",
+  "spec_sha256": "e78889a837b175a51ad6035372bdbbe3e8abf23ae9c741580bf7a596537b72fb",
+  "stats": {
+    "reachable_nodes": 5,
+    "legal_inputs": 4,
+    "properties_checked": 11,
+    "requirements_total": 7,
+    "requirements_passed": 7
+  }
+}

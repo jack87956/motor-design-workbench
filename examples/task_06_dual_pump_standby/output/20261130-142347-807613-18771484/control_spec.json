@@ -1,0 +1,169 @@
+{
+  "description": "一用一备双水泵：待机 IDLE -> SB1上升沿且全健康投入主泵 KM1；主泵运行中 FR1 掉电(FR2健康)立即断 KM1 进入 2000ms 切换死区 DEADTIME，死区到期投入备泵 KM2（投入不依赖 FR1 恢复，允许持续过载下接管）；KM2 运行中 FR2 掉电则退回 IDLE；POWER=0/SB0=0/双泵同时过载全停。",
+  "initial_state": "IDLE",
+  "inputs": [
+    {
+      "id": "POWER",
+      "label": "控制电源健康 1=正常"
+    },
+    {
+      "id": "SB0",
+      "label": "总急停常闭健康 1=正常"
+    },
+    {
+      "id": "FR1",
+      "label": "1号泵热保护健康 1=正常"
+    },
+    {
+      "id": "FR2",
+      "label": "2号泵热保护健康 1=正常"
+    },
+    {
+      "id": "SB1",
+      "label": "启动按钮 1=按下"
+    }
+  ],
+  "name": "dual_pump_standby_auto_transfer",
+  "outputs": [
+    "KM1",
+    "KM2"
+  ],
+  "schema_version": 1,
+  "states": [
+    {
+      "active_timers": [],
+      "id": "IDLE",
+      "outputs": []
+    },
+    {
+      "active_timers": [],
+      "id": "KM1_RUN",
+      "outputs": [
+        "KM1"
+      ]
+    },
+    {
+      "active_timers": [
+        "T_DEAD"
+      ],
+      "id": "DEADTIME",
+      "outputs": []
+    },
+    {
+      "active_timers": [],
+      "id": "KM2_RUN",
+      "outputs": [
+        "KM2"
+      ]
+    }
+  ],
+  "timers": [
+    {
+      "description": "KM1 断开后切换死区",
+      "id": "T_DEAD",
+      "preset_ms": 2000
+    }
+  ],
+  "transitions": [
+    {
+      "from": [
+        "KM1_RUN",
+        "DEADTIME",
+        "KM2_RUN"
+      ],
+      "guard": {
+        "any_false": [
+          "POWER",
+          "SB0"
+        ]
+      },
+      "id": "T1",
+      "priority": 0,
+      "to": "IDLE"
+    },
+    {
+      "from": [
+        "KM1_RUN",
+        "DEADTIME",
+        "KM2_RUN"
+      ],
+      "guard": {
+        "all_false": [
+          "FR1",
+          "FR2"
+        ]
+      },
+      "id": "T2",
+      "priority": 0,
+      "to": "IDLE"
+    },
+    {
+      "from": "KM2_RUN",
+      "guard": {
+        "all_false": [
+          "FR2"
+        ],
+        "all_true": [
+          "POWER",
+          "SB0"
+        ]
+      },
+      "id": "T8",
+      "priority": 5,
+      "to": "IDLE"
+    },
+    {
+      "from": "KM1_RUN",
+      "guard": {
+        "all_false": [
+          "FR1"
+        ],
+        "all_true": [
+          "FR2",
+          "POWER",
+          "SB0"
+        ]
+      },
+      "id": "T6",
+      "priority": 10,
+      "to": "DEADTIME"
+    },
+    {
+      "from": "DEADTIME",
+      "guard": {
+        "all_true": [
+          "POWER",
+          "SB0",
+          "FR2"
+        ],
+        "timers_done": [
+          "T_DEAD"
+        ]
+      },
+      "id": "T7",
+      "priority": 10,
+      "to": "KM2_RUN"
+    },
+    {
+      "from": "IDLE",
+      "guard": {
+        "all_true": [
+          "POWER",
+          "SB0",
+          "FR1",
+          "FR2"
+        ],
+        "prev_all_true": [
+          "POWER",
+          "SB0"
+        ],
+        "rising": [
+          "SB1"
+        ]
+      },
+      "id": "T5",
+      "priority": 10,
+      "to": "KM1_RUN"
+    }
+  ]
+}

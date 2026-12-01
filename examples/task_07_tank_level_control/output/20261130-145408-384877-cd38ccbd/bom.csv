@@ -1,0 +1,10 @@
+﻿器件,数量,规格,依据
+PLC,1,FX2N 继电器输出方案，至少 2 DI / 2 DO,pack:pack_level_alarm_dc24_v1
+S0,1,停止按钮，2 组独立常闭干接点,pack:pack_level_alarm_dc24_v1
+LS1,1,高液位浮球，1 组独立常开干接点,pack:pack_level_alarm_dc24_v1
+QF1,1,YV1 支路直流过电流保护器，规格待核,pack:pack_level_alarm_dc24_v1
+KA1,1,24 V DC 线圈，独立常开触点，触点直流负载能力及线圈抑制措施待核,pack:pack_level_alarm_dc24_v1
+YV1,1,24 V DC 进水电磁阀（电磁阀），额定电流待核,pack:pack_level_alarm_dc24_v1
+QF2,1,HA1 支路直流过电流保护器，规格待核,pack:pack_level_alarm_dc24_v1
+KA2,1,24 V DC 线圈，独立常开触点，触点直流负载能力及线圈抑制措施待核,pack:pack_level_alarm_dc24_v1
+HA1,1,24 V DC 声光报警器（报警器），额定电流待核,pack:pack_level_alarm_dc24_v1

@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "name": "star_delta_open_transition_v1",
+  "description": "开路星三角降压启动控制规格（纯数据声明，首次完整纳入新验证体系）",
+  "inputs": [
+    {"id": "POWER", "label": "控制电源健康"},
+    {"id": "SB0", "label": "停止常闭健康"},
+    {"id": "FR", "label": "热继电器健康"},
+    {"id": "SB1", "label": "启动按钮"},
+    {"id": "KMY_FB", "label": "星接触器释放反馈（1=已释放）"},
+    {"id": "KMD_FB", "label": "三角接触器释放反馈（1=已释放）"}
+  ],
+  "outputs": ["KML", "KMY", "KMD"],
+  "timers": [
+    {"id": "T_STAR", "preset_ms": 8000, "description": "星形加速定时"},
+    {"id": "T_FB_TIMEOUT", "preset_ms": 1000, "description": "星接触器释放反馈超时保护"},
+    {"id": "T_GAP", "preset_ms": 300, "description": "星转三角开路过渡死区定时"}
+  ],
+  "states": [
+    {"id": "STOPPED", "outputs": []},
+    {"id": "STAR_RUN", "outputs": ["KML", "KMY"], "active_timers": ["T_STAR"]},
+    {"id": "GAP_WAIT_KMY_OFF", "outputs": ["KML"], "active_timers": ["T_FB_TIMEOUT"]},
+    {"id": "GAP_DELAY", "outputs": ["KML"], "active_timers": ["T_GAP"]},
+    {"id": "DELTA_RUN", "outputs": ["KML", "KMD"]}
+  ],
+  "initial_state": "STOPPED",
+  "transitions": [
+    {
+      "id": "safety_stop",
+      "from": "*",
+      "to": "STOPPED",
+      "priority": 0,
+      "guard": {"any_false": ["POWER", "SB0", "FR"]}
+    },
+    {
+      "id": "star_fb_conflict",
+      "from": "STAR_RUN",
+      "to": "STOPPED",
+      "priority": 1,
+      "guard": {"all_false": ["KMD_FB"]}
+    },
+    {
+      "id": "delta_fb_conflict",
+      "from": ["GAP_DELAY", "DELTA_RUN"],
+      "to": "STOPPED",
+      "priority": 1,
+      "guard": {"all_false": ["KMY_FB"]}
+    },
+    {
+      "id": "kmy_release_timeout",
+      "from": "GAP_WAIT_KMY_OFF",
+      "to": "STOPPED",
+      "priority": 2,
+      "guard": {"all_false": ["KMY_FB"], "timers_done": ["T_FB_TIMEOUT"]}
+    },
+    {
+      "id": "start_star",
+      "from": "STOPPED",
+      "to": "STAR_RUN",
+      "priority": 10,
+      "guard": {
+        "rising": ["SB1"],
+        "all_true": ["POWER", "SB0", "FR", "KMD_FB"],
+        "prev_all_true": ["POWER", "SB0", "FR"]
+      }
+    },
+    {
+      "id": "star_done_release_kmy",
+      "from": "STAR_RUN",
+      "to": "GAP_WAIT_KMY_OFF",
+      "priority": 10,
+      "guard": {
+        "all_true": ["POWER", "SB0", "FR", "KMD_FB"],
+        "timers_done": ["T_STAR"]
+      }
+    },
+    {
+      "id": "kmy_released_enter_gap",
+      "from": "GAP_WAIT_KMY_OFF",
+      "to": "GAP_DELAY",
+      "priority": 10,
+      "guard": {
+        "all_true": ["POWER", "SB0", "FR", "KMY_FB", "KMD_FB"]
+      }
+    },
+    {
+      "id": "gap_done_enter_delta",
+      "from": "GAP_DELAY",
+      "to": "DELTA_RUN",
+      "priority": 10,
+      "guard": {
+        "all_true": ["POWER", "SB0", "FR", "KMY_FB"],
+        "timers_done": ["T_GAP"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,391 @@
+{
+  "environment_assumptions": [],
+  "frozen": false,
+  "hardware": {
+    "inputs": [
+      {
+        "contact": "nc",
+        "device": "S0",
+        "label": "停止按钮",
+        "signal": "STOP_OK"
+      },
+      {
+        "contact": "no",
+        "device": "LS1",
+        "label": "高液位浮球",
+        "signal": "HIGH"
+      }
+    ],
+    "outputs": [
+      {
+        "cutoff_inputs": [
+          "STOP_OK"
+        ],
+        "device": "YV1",
+        "kind": "solenoid",
+        "label": "进水电磁阀",
+        "signal": "FILL"
+      },
+      {
+        "cutoff_inputs": [],
+        "device": "HA1",
+        "kind": "alarm",
+        "label": "声光报警器",
+        "signal": "ALARM"
+      }
+    ],
+    "profile": "dc24_discrete",
+    "supply_evidence": {
+      "file": "task.md",
+      "quote": "主回路和控制回路采用 24 V DC 电源。FX2N 使用继电器输出，通过中间继电器控制独立保护支路。各负载均为两端 24 V DC 通断设备。"
+    }
+  },
+  "pack_id": "pack_level_alarm_dc24_v1",
+  "properties": [
+    {
+      "check_initial": true,
+      "description": "安全：每个有效扫描周期 ALARM 严格跟随 HIGH（水满当拍报警、水位下降当拍解除，与 STOP_OK 无关）。",
+      "expr": {
+        "implies": [
+          {
+            "input": "HIGH"
+          },
+          {
+            "output": "ALARM"
+          }
+        ]
+      },
+      "id": "P-LV-SAFE-01",
+      "kind": "safety"
+    },
+    {
+      "check_initial": true,
+      "description": "安全：FILL 通电的必要条件为 STOP_OK=1 且 HIGH=0。",
+      "expr": {
+        "implies": [
+          {
+            "output": "FILL"
+          },
+          {
+            "and": [
+              {
+                "input": "STOP_OK"
+              },
+              {
+                "not": {
+                  "input": "HIGH"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": "P-LV-SAFE-02",
+      "kind": "safety"
+    },
+    {
+      "check_initial": true,
+      "description": "安全：停止按钮断开（STOP_OK=0）时 FILL 必须失电关闭（阀门失电关闭）。",
+      "expr": {
+        "implies": [
+          {
+            "not": {
+              "input": "STOP_OK"
+            }
+          },
+          {
+            "not": {
+              "output": "FILL"
+            }
+          }
+        ]
+      },
+      "id": "P-LV-SAFE-03",
+      "kind": "safety"
+    },
+    {
+      "check_initial": true,
+      "description": "安全：水满（HIGH=1）时 FILL 必须失电关闭。",
+      "expr": {
+        "implies": [
+          {
+            "input": "HIGH"
+          },
+          {
+            "not": {
+              "output": "FILL"
+            }
+          }
+        ]
+      },
+      "id": "P-LV-SAFE-04",
+      "kind": "safety"
+    },
+    {
+      "check_initial": true,
+      "description": "安全：停止按钮断开且未水满时，不得输出 ALARM（报警仅跟随 HIGH，不因停止按钮动作而报警）。",
+      "expr": {
+        "implies": [
+          {
+            "and": [
+              {
+                "not": {
+                  "input": "STOP_OK"
+                }
+              },
+              {
+                "not": {
+                  "input": "HIGH"
+                }
+              }
+            ]
+          },
+          {
+            "not": {
+              "output": "ALARM"
+            }
+          }
+        ]
+      },
+      "id": "P-LV-SAFE-05",
+      "kind": "safety"
+    },
+    {
+      "check_initial": true,
+      "description": "安全：进水阀通电时不得同时报警，即未水满的进水过程不报警。",
+      "expr": {
+        "implies": [
+          {
+            "output": "FILL"
+          },
+          {
+            "not": {
+              "output": "ALARM"
+            }
+          }
+        ]
+      },
+      "id": "P-LV-SAFE-06",
+      "kind": "safety"
+    },
+    {
+      "description": "初始状态输出全部关闭。",
+      "expr": {
+        "all_outputs_off": true
+      },
+      "id": "P-LV-INIT-01",
+      "kind": "initial"
+    },
+    {
+      "description": "功能：上一个有效扫描 HIGH=0，本拍 HIGH=1（水满当拍）时须在同一扫描置 ALARM。",
+      "id": "P-LV-RESP-01",
+      "kind": "response",
+      "max_steps": 1,
+      "must_reach": {
+        "output": "ALARM"
+      },
+      "trigger": {
+        "input": "HIGH"
+      },
+      "when": {
+        "prev_input": "HIGH"
+      }
+    },
+    {
+      "description": "功能：上一个有效扫描 HIGH=1，本拍 HIGH=0（水位下降当拍）时须在同一扫描解除 ALARM。",
+      "id": "P-LV-RESP-02",
+      "kind": "response",
+      "max_steps": 1,
+      "must_reach": {
+        "not": {
+          "output": "ALARM"
+        }
+      },
+      "trigger": {
+        "not": {
+          "input": "HIGH"
+        }
+      },
+      "when": {
+        "prev_input": "HIGH"
+      }
+    },
+    {
+      "description": "功能：上一个有效扫描 STOP_OK=0，本拍恢复 STOP_OK=1 且 HIGH=0 时须在同一扫描打开进水阀。",
+      "id": "P-LV-RESP-03",
+      "kind": "response",
+      "max_steps": 1,
+      "must_reach": {
+        "output": "FILL"
+      },
+      "trigger": {
+        "and": [
+          {
+            "input": "STOP_OK"
+          },
+          {
+            "not": {
+              "input": "HIGH"
+            }
+          }
+        ]
+      },
+      "when": {
+        "not": {
+          "prev_input": "STOP_OK"
+        }
+      }
+    },
+    {
+      "description": "功能：前拍未进水且 STOP_OK=1、HIGH=0 时，本拍须打开进水阀，条件持续时保持进水。",
+      "id": "P-LV-RESP-04",
+      "kind": "response",
+      "max_steps": 1,
+      "must_reach": {
+        "output": "FILL"
+      },
+      "trigger": {
+        "and": [
+          {
+            "input": "STOP_OK"
+          },
+          {
+            "not": {
+              "input": "HIGH"
+            }
+          }
+        ]
+      },
+      "when": {
+        "and": [
+          {
+            "prev_input": "STOP_OK"
+          },
+          {
+            "not": {
+              "prev_input": "HIGH"
+            }
+          },
+          {
+            "not": {
+              "prev_output": "FILL"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "description": "功能：上一个有效扫描未水满，本拍水满时进水阀须在同一扫描关闭。",
+      "id": "P-LV-RESP-05",
+      "kind": "response",
+      "max_steps": 1,
+      "must_reach": {
+        "not": {
+          "output": "FILL"
+        }
+      },
+      "trigger": {
+        "input": "HIGH"
+      },
+      "when": {
+        "prev_input": "HIGH"
+      }
+    },
+    {
+      "description": "可达：FILL 开启状态可达。",
+      "id": "P-LV-REACH-01",
+      "kind": "reachability",
+      "target": {
+        "output": "FILL"
+      }
+    },
+    {
+      "description": "可达：ALARM 开启状态可达。",
+      "id": "P-LV-REACH-02",
+      "kind": "reachability",
+      "target": {
+        "output": "ALARM"
+      }
+    }
+  ],
+  "required_inputs": [
+    "STOP_OK",
+    "HIGH"
+  ],
+  "required_outputs": [
+    "FILL",
+    "ALARM"
+  ],
+  "requirements": [
+    {
+      "criticality": "safety",
+      "id": "REQ-LV-SAFE-01",
+      "property_ids": [
+        "P-LV-SAFE-02",
+        "P-LV-SAFE-03",
+        "P-LV-SAFE-04"
+      ],
+      "quote": "每个扫描周期，仅当 STOP_OK=1 且 HIGH=0 才通电进水。停止按钮断开或水满时，进水阀立即失电关闭。"
+    },
+    {
+      "criticality": "safety",
+      "id": "REQ-LV-SAFE-02",
+      "property_ids": [
+        "P-LV-SAFE-02",
+        "P-LV-SAFE-06"
+      ],
+      "quote": "一组接 PLC；另一组串接在进水阀中间继电器线圈回路，直接切断进水阀支路。停止按钮不切断声光报警支路。"
+    },
+    {
+      "criticality": "safety",
+      "id": "REQ-LV-SAFE-03",
+      "property_ids": [
+        "P-LV-SAFE-01",
+        "P-LV-RESP-02"
+      ],
+      "quote": "进水电磁阀 YV1（信号 FILL）失电关闭"
+    },
+    {
+      "criticality": "safety",
+      "id": "REQ-LV-SAFE-04",
+      "property_ids": [
+        "P-LV-INIT-01"
+      ],
+      "quote": "控制规格初始状态的输出全部关闭。"
+    },
+    {
+      "criticality": "functional",
+      "id": "REQ-LV-FUNC-01",
+      "property_ids": [
+        "P-LV-SAFE-01",
+        "P-LV-SAFE-05",
+        "P-LV-RESP-01",
+        "P-LV-RESP-02"
+      ],
+      "quote": "声光报警器 HA1（信号 ALARM）仅跟随 HIGH，水满当拍报警，水位下降当拍解除。即使 STOP_OK=0，水满时仍须报警。"
+    },
+    {
+      "criticality": "functional",
+      "id": "REQ-LV-FUNC-02",
+      "property_ids": [
+        "P-LV-RESP-03",
+        "P-LV-RESP-04",
+        "P-LV-RESP-05",
+        "P-LV-REACH-01",
+        "P-LV-REACH-02"
+      ],
+      "quote": "每个扫描周期，仅当 STOP_OK=1 且 HIGH=0 才通电进水。"
+    },
+    {
+      "criticality": "functional",
+      "id": "REQ-LV-FUNC-03",
+      "property_ids": [
+        "P-LV-SAFE-01",
+        "P-LV-SAFE-02"
+      ],
+      "quote": "从第一个有效 PLC 扫描起执行上述条件。基础逻辑不需要定时器或通信。"
+    }
+  ],
+  "schema_version": 1,
+  "title": "24 V DC 水箱液位控制与声光报警验收性质包（待人工审核冻结）"
+}

@@ -1,0 +1,290 @@
+{
+  "passed": true,
+  "status": "pass",
+  "reason_codes": [],
+  "schema_errors": [],
+  "interface_errors": [],
+  "property_results": [
+    {
+      "id": "S1-MUTEX",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "S2-HEALTH",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "S3-NO-COLD-AUTOSTART",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "S4-BRAKE-REQUIRES-KS",
+      "kind": "safety",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "所有可达状态与转移均满足安全不变式"
+    },
+    {
+      "id": "I1-INIT-OFF",
+      "kind": "initial",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "上电初始状态满足输出约束"
+    },
+    {
+      "id": "R1-REACH-RUN",
+      "kind": "reachability",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在合法输入约束下经 2 步可达",
+      "witness": [
+        {
+          "step": 0,
+          "from_state": "IDLE",
+          "to_state": "IDLE",
+          "inputs": [
+            "FR",
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [],
+          "transition": null,
+          "outputs": [],
+          "timers": {
+            "T_DEAD": "idle",
+            "T_BRAKE_MAX": "idle"
+          },
+          "counters": {}
+        },
+        {
+          "step": 1,
+          "from_state": "IDLE",
+          "to_state": "RUN",
+          "inputs": [
+            "FR",
+            "POWER",
+            "SB0",
+            "SB1"
+          ],
+          "expired_timers": [],
+          "transition": "start_run",
+          "outputs": [
+            "KM1"
+          ],
+          "timers": {
+            "T_DEAD": "idle",
+            "T_BRAKE_MAX": "idle"
+          },
+          "counters": {}
+        }
+      ]
+    },
+    {
+      "id": "R2-REACH-BRAKE",
+      "kind": "reachability",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在合法输入约束下经 4 步可达",
+      "witness": [
+        {
+          "step": 0,
+          "from_state": "IDLE",
+          "to_state": "IDLE",
+          "inputs": [
+            "FR",
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [],
+          "transition": null,
+          "outputs": [],
+          "timers": {
+            "T_DEAD": "idle",
+            "T_BRAKE_MAX": "idle"
+          },
+          "counters": {}
+        },
+        {
+          "step": 1,
+          "from_state": "IDLE",
+          "to_state": "RUN",
+          "inputs": [
+            "FR",
+            "POWER",
+            "SB0",
+            "SB1"
+          ],
+          "expired_timers": [],
+          "transition": "start_run",
+          "outputs": [
+            "KM1"
+          ],
+          "timers": {
+            "T_DEAD": "idle",
+            "T_BRAKE_MAX": "idle"
+          },
+          "counters": {}
+        },
+        {
+          "step": 2,
+          "from_state": "RUN",
+          "to_state": "BRAKE_DEAD",
+          "inputs": [
+            "FR",
+            "KS",
+            "POWER",
+            "SB0",
+            "SB2"
+          ],
+          "expired_timers": [],
+          "transition": "run_stop_with_brake",
+          "outputs": [],
+          "timers": {
+            "T_DEAD": "running",
+            "T_BRAKE_MAX": "idle"
+          },
+          "counters": {}
+        },
+        {
+          "step": 3,
+          "from_state": "BRAKE_DEAD",
+          "to_state": "BRAKE",
+          "inputs": [
+            "FR",
+            "KS",
+            "POWER",
+            "SB0"
+          ],
+          "expired_timers": [
+            "T_DEAD"
+          ],
+          "transition": "dead_to_brake",
+          "outputs": [
+            "KM2"
+          ],
+          "timers": {
+            "T_DEAD": "idle",
+            "T_BRAKE_MAX": "running"
+          },
+          "counters": {}
+        }
+      ]
+    },
+    {
+      "id": "F1-START",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 2 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "F2-STOP-AT-SPEED-BRAKE",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "在环境假设与定时器公平进展下，全部 2 条触发入口均必然到达目标"
+    },
+    {
+      "id": "F3-ZERO-SPEED-CUTOFF",
+      "kind": "response",
+      "passed": true,
+      "reason_code": "ok",
+      "message": "已检查 12 条触发转移，单步功能响应全部满足"
+    },
+    {
+      "id": "T1-DEAD-TIME",
+      "kind": "timing",
+      "passed": true,
+      "reason_code": "ok",
+      "observed_min_ms": 300.0,
+      "required_min_ms": 300.0,
+      "message": "所有可达路径最小可保证时间间隔为 300 ms >= 300 ms"
+    },
+    {
+      "id": "T2-KS-STUCK-TIMEOUT",
+      "kind": "timing",
+      "passed": true,
+      "reason_code": "ok",
+      "observed_max_ms": 3000.0,
+      "observed_min_ms": 3000.0,
+      "message": "超时动作在 [1000, 5000] ms 内必然进入安全态"
+    }
+  ],
+  "requirement_coverage": [
+    {
+      "id": "REQ-PB-01",
+      "criticality": "safety",
+      "quote": "运行接触器 KM1 与反接制动接触器 KM2 严禁同时吸合，防止电源相间短路。",
+      "property_ids": [
+        "S1-MUTEX"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-PB-02",
+      "criticality": "safety",
+      "quote": "控制失电、总急停或热过载时立即同时切断 KM1 与 KM2，且冷启动或故障复位首拍禁止自启。",
+      "property_ids": [
+        "S2-HEALTH",
+        "S3-NO-COLD-AUTOSTART",
+        "I1-INIT-OFF"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-PB-03",
+      "criticality": "safety",
+      "quote": "反接制动接触器 KM2 仅在速度继电器 KS 闭合（有转速）时允许通电，转速归零（KS=0）立即切除以防反转。",
+      "property_ids": [
+        "S4-BRAKE-REQUIRES-KS",
+        "F3-ZERO-SPEED-CUTOFF"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-PB-04",
+      "criticality": "timing",
+      "quote": "由运行 KM1 切换至反接制动 KM2 须经不少于 300 ms 灭弧死区；若 KS 粘连不复位，须在 1000~5000 ms 内超时强制切除 KM2。",
+      "property_ids": [
+        "T1-DEAD-TIME",
+        "T2-KS-STUCK-TIMEOUT"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    },
+    {
+      "id": "REQ-PB-05",
+      "criticality": "functional",
+      "quote": "初始待机态（命名 IDLE）健康时按 SB1 上升沿启动 KM1；运行且 KS=1 时按 SB2 自动经死区切入 KM2 反接制动。",
+      "property_ids": [
+        "R1-REACH-RUN",
+        "R2-REACH-BRAKE",
+        "F1-START",
+        "F2-STOP-AT-SPEED-BRAKE"
+      ],
+      "status": "pass",
+      "reason": "全部映射性质验证通过"
+    }
+  ],
+  "pack_sha256": "c6248421555cd7601ff509b2dd446d696ec47de2d124fd25a6c5fea9191e7a6e",
+  "spec_sha256": "bf9b4d90e2755ca94b4edbbde51da251395f7bc4cef961a6f26a359ae7b91288",
+  "stats": {
+    "reachable_nodes": 22,
+    "legal_inputs": 48,
+    "properties_checked": 12,
+    "requirements_total": 5,
+    "requirements_passed": 5
+  }
+}

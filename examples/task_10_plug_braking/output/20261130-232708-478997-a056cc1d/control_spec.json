@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "name": "single_motor_speed_plug_braking",
+  "description": "15 kW 单向运转与速度继电器 KS 反接制动（串限流电阻 R，含 300 ms 灭弧死区与 3000 ms 防粘连超时保护）",
+  "inputs": [
+    {
+      "id": "POWER",
+      "label": "控制电源健康"
+    },
+    {
+      "id": "SB0",
+      "label": "总急停常闭健康"
+    },
+    {
+      "id": "FR",
+      "label": "热继电器健康"
+    },
+    {
+      "id": "SB1",
+      "label": "正向启动按钮"
+    },
+    {
+      "id": "SB2",
+      "label": "停机反接制动按钮"
+    },
+    {
+      "id": "KS",
+      "label": "速度继电器正转触点"
+    }
+  ],
+  "outputs": [
+    "KM1",
+    "KM2"
+  ],
+  "timers": [
+    {
+      "id": "T_DEAD",
+      "preset_ms": 300,
+      "description": "运行切反接制动灭弧死区"
+    },
+    {
+      "id": "T_BRAKE_MAX",
+      "preset_ms": 3000,
+      "description": "KS 触点粘连超时强制切除保护"
+    }
+  ],
+  "states": [
+    {
+      "id": "IDLE",
+      "outputs": [],
+      "active_timers": []
+    },
+    {
+      "id": "RUN",
+      "outputs": [
+        "KM1"
+      ],
+      "active_timers": []
+    },
+    {
+      "id": "BRAKE_DEAD",
+      "outputs": [],
+      "active_timers": [
+        "T_DEAD"
+      ]
+    },
+    {
+      "id": "BRAKE",
+      "outputs": [
+        "KM2"
+      ],
+      "active_timers": [
+        "T_BRAKE_MAX"
+      ]
+    }
+  ],
+  "initial_state": "IDLE",
+  "transitions": [
+    {
+      "id": "fault_stop",
+      "from": "*",
+      "to": "IDLE",
+      "priority": 0,
+      "guard": {
+        "any_false": [
+          "POWER",
+          "SB0",
+          "FR"
+        ]
+      }
+    },
+    {
+      "id": "brake_zero_speed_cutoff",
+      "from": [
+        "BRAKE"
+      ],
+      "to": "IDLE",
+      "priority": 1,
+      "guard": {
+        "all_false": [
+          "KS"
+        ]
+      }
+    },
+    {
+      "id": "brake_stuck_timeout",
+      "from": [
+        "BRAKE"
+      ],
+      "to": "IDLE",
+      "priority": 2,
+      "guard": {
+        "timers_done": [
+          "T_BRAKE_MAX"
+        ]
+      }
+    },
+    {
+      "id": "dead_zero_speed_abort",
+      "from": [
+        "BRAKE_DEAD"
+      ],
+      "to": "IDLE",
+      "priority": 3,
+      "guard": {
+        "all_false": [
+          "KS"
+        ]
+      }
+    },
+    {
+      "id": "run_stop_with_brake",
+      "from": [
+        "RUN"
+      ],
+      "to": "BRAKE_DEAD",
+      "priority": 4,
+      "reset_timers": [
+        "T_DEAD"
+      ],
+      "guard": {
+        "all_true": [
+          "POWER",
+          "SB0",
+          "FR",
+          "SB2",
+          "KS"
+        ],
+        "all_false": [
+          "SB1"
+        ]
+      }
+    },
+    {
+      "id": "run_stop_at_zero_speed",
+      "from": [
+        "RUN"
+      ],
+      "to": "IDLE",
+      "priority": 5,
+      "guard": {
+        "all_true": [
+          "POWER",
+          "SB0",
+          "FR",
+          "SB2"
+        ],
+        "all_false": [
+          "KS"
+        ]
+      }
+    },
+    {
+      "id": "dead_to_brake",
+      "from": [
+        "BRAKE_DEAD"
+      ],
+      "to": "BRAKE",
+      "priority": 6,
+      "reset_timers": [
+        "T_BRAKE_MAX"
+      ],
+      "guard": {
+        "all_true": [
+          "POWER",
+          "SB0",
+          "FR",
+          "KS"
+        ],
+        "timers_done": [
+          "T_DEAD"
+        ]
+      }
+    },
+    {
+      "id": "start_run",
+      "from": [
+        "IDLE"
+      ],
+      "to": "RUN",
+      "priority": 10,
+      "guard": {
+        "all_true": [
+          "POWER",
+          "SB0",
+          "FR"
+        ],
+        "all_false": [
+          "SB2"
+        ],
+        "rising": [
+          "SB1"
+        ],
+        "prev_all_true": [
+          "POWER",
+          "SB0",
+          "FR"
+        ]
+      }
+    }
+  ]
+}

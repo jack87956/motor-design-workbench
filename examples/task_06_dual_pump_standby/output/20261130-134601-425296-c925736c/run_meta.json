@@ -1,0 +1,53 @@
+{
+  "mode": "real",
+  "model": "deepseek-flash",
+  "version": "20261130-134601-425296-c925736c",
+  "status": "needs_input",
+  "code_fingerprint": "4e5a5fea1a6a63ebb5bd6c89b5b94b49d67274a5bb27d6fffe32cdc51efcb74b",
+  "git_commit": "dd2dece7d80f04caf4f2e5e30ebfeb1dce8abdbc",
+  "git_dirty": true,
+  "rules_sha256": "f24ad81e90f9938b497575d95840df376e70f1536ae7704ce71cc6db267ab998",
+  "catalog_sha256": "9b5ce151bc64456fdca9daebe00aaa1d95d86242e57168c4b7c8bb4e8988c73d",
+  "schematics_sha256": "fa4b799fa4d70f098be7b3e13b8e44778e103ad3444266dee9a8a463453fdee8",
+  "python_version": "3.13.14",
+  "openai_version": "2.54.0",
+  "message": "已生成验收性质包草案 pack_dual_pump_standby_v1（共 9 项形式化性质，frozen=false），请人工审核并点击冻结按钮后继续自动设计与验证。",
+  "artifact_kind": "stage4_pack_draft",
+  "pending_pack_draft": {
+    "pack_id": "pack_dual_pump_standby_v1",
+    "title": "一用一备双水泵自动切换冻结验收性质包",
+    "frozen": false,
+    "draft_path": "draft_property_pack.json",
+    "draft_sha256": "6de3ff135079616da70878011e3e0a487e92e5992dd0a0427551120a290dc8c6",
+    "required_inputs": [
+      "POWER",
+      "SB0",
+      "FR1",
+      "FR2",
+      "SB1"
+    ],
+    "required_outputs": [
+      "KM1",
+      "KM2"
+    ],
+    "requirement_count": 7,
+    "property_count": 9
+  },
+  "finished_at": "2026-11-30T13:47:10.789590+08:00",
+  "verification": {
+    "stages": {
+      "draft": false,
+      "checked": false,
+      "simulated": false,
+      "externally_verified": false,
+      "approved": false
+    },
+    "scope": "仅限工程设计初稿；现场和厂家验证待核",
+    "verified": [],
+    "failed": [],
+    "pending": [],
+    "warnings": [
+      "本轮未完成设计校验"
+    ]
+  }
+}

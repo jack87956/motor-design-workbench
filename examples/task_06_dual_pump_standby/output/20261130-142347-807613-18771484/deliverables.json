@@ -1,0 +1,24 @@
+{
+  "schema": 3,
+  "pack_id": "pack_dual_pump_standby_v1",
+  "pack_sha256": "46943650fbc444ae8acc072f79ab81eaf77f8f98abf10709e5aec20823279905",
+  "spec_sha256": "12e559323787c5388fdebc9af0220e5ceb7d566df70d8ee2f8f4de81a96bbafd",
+  "engineering_revision": "933f6f4559f7da1144ab147b545403bc013bc2a8602ab6690d685f1f939e09c5",
+  "files": {
+    "audit_trail.json": "e23e1aa8e77e4fa86adbcf33d91732480d2b61a1a83619b1940fa53ef4780972",
+    "bom.csv": "c15daaea595997c4f01bb37527a8a623f319c1e1539c0c9ca6ed0deca0874988",
+    "control_circuit.svg": "f6e809f5592998a15fee937c02cf9692903906eff710c0c09d55da9f4ba470e3",
+    "control_spec.json": "0636c6f258d770455368f3dbfb88ae8979d374f11acb50005323f92496eb2c36",
+    "control_state_diagram.svg": "502a4eba693e7b1dc7126ac4b38aadc90e285d416f6eb9f496fe48b5fa89b0ce",
+    "design_report.md": "4cbc64316e9289a426c3071ef178d8ca94421c6438866fd7428c8f0ecef90066",
+    "devices.csv": "0839a2ba785867778f08d0741fda65c27b8c5c605c65b1e09b6c570a27f2a1e7",
+    "engineering_model.json": "77a7ec2d42387e84f50cc2d3e64eeaeee80665adcf3e333cdc9b3fd43530d05a",
+    "fx2n_equivalence.json": "7767d3494143a63f87ff7c25ebc2bd132c02e21ba973563cc4f7dddd7e1698e8",
+    "fx2n_program.txt": "ef7d9d717cf7a211a0c3ef5e01c419e397d673ce8b91e426f6fa777e81f26439",
+    "io_table.csv": "208d731c7bbef3b2b2933894cda901e8fc8c4f101becffd52dbba4d2acb5e94f",
+    "main_circuit.svg": "6e3ac5beecb480fea6c5f7d467e3c82b24301c3cfd1d4e8905e90fecbcade065",
+    "property_pack.json": "1a5069cbf58fef4d99df1f0b54204f1e4d67ac451da3460d4bbe7840258cbc73",
+    "verification_report.json": "bd81ee63f00e5dd65a4b630931017e982a2902f5a28b97e6386cd7ef71ba4def",
+    "wiring.csv": "2372de737bedbd4a1d00a6644a8c933ead6acbc8cb185379dc1c46180a8c7fa4"
+  }
+}

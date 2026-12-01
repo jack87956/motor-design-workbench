@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "pack_id": "pack_reverse_v1",
+  "title": "停稳换向正反转冻结验收性质包",
+  "frozen": true,
+  "required_inputs": ["POWER", "SB0", "FR", "SB1", "SB2", "ZS"],
+  "required_outputs": ["KMF", "KMR"],
+  "environment_assumptions": [],
+  "requirements": [
+    {
+      "id": "REQ-REV-SAFE-01",
+      "criticality": "safety",
+      "quote": "严禁正转接触器 KMF 与反转接触器 KMR 同时吸合。",
+      "property_ids": ["P_SAFE_INTERLOCK"]
+    },
+    {
+      "id": "REQ-REV-SAFE-02",
+      "criticality": "safety",
+      "quote": "失电、停止 SB0 或热继电器 FR 动作时立即撤销全部输出，且复位后禁止自动重启。",
+      "property_ids": ["P_SAFE_HEALTH", "P_RESP_NO_AUTORESTART"]
+    },
+    {
+      "id": "REQ-REV-SAFE-03",
+      "criticality": "safety",
+      "quote": "未停稳（ZS=0）禁止启动，正转与反转按钮同时按下时禁止启动，运行中禁止直接跨向换向。",
+      "property_ids": ["P_SAFE_ZERO_SPEED_START", "P_SAFE_NO_DIRECT_FLIP"]
+    },
+    {
+      "id": "REQ-REV-FUNC-01",
+      "criticality": "functional",
+      "quote": "合法停稳条件下分别按 SB1、SB2 可达正转 KMF 与反转 KMR，按停止键可停止。",
+      "property_ids": ["P_REACH_KMF", "P_REACH_KMR", "P_RESP_STOP", "P_SAFE_FWD_START_EDGE", "P_SAFE_REV_START_EDGE"]
+    }
+  ],
+  "properties": [
+    {"id": "P_SAFE_FWD_START_EDGE", "kind": "safety", "description": "停稳正转须由 SB1 上升沿触发。", "check_initial": true, "expr": {"implies": [{"rising_output": "KMF"}, {"and": [{"rising_input": "SB1"}, {"prev_input": "POWER"}, {"prev_input": "SB0"}, {"prev_input": "FR"}, {"input": "ZS"}, {"not": {"input": "SB2"}}]}]}},
+    {"id": "P_SAFE_REV_START_EDGE", "kind": "safety", "description": "停稳反转须由 SB2 上升沿触发。", "check_initial": true, "expr": {"implies": [{"rising_output": "KMR"}, {"and": [{"rising_input": "SB2"}, {"prev_input": "POWER"}, {"prev_input": "SB0"}, {"prev_input": "FR"}, {"input": "ZS"}, {"not": {"input": "SB1"}}]}]}},
+    {
+      "id": "P_SAFE_INTERLOCK",
+      "kind": "safety",
+      "check_initial": true,
+      "description": "KMF 与 KMR 永不同时吸合",
+      "expr": {"not_both": [{"output": "KMF"}, {"output": "KMR"}]}
+    },
+    {
+      "id": "P_SAFE_HEALTH",
+      "kind": "safety",
+      "description": "失电/停止/过载时全停",
+      "expr": {
+        "implies": [
+          {"or": [{"not": {"input": "POWER"}}, {"not": {"input": "SB0"}}, {"not": {"input": "FR"}}]},
+          {"all_outputs_off": true}
+        ]
+      }
+    },
+    {
+      "id": "P_SAFE_ZERO_SPEED_START",
+      "kind": "safety",
+      "description": "启动瞬间必须满足停稳 ZS=1 且不同时按下 SB1 与 SB2",
+      "expr": {
+        "implies": [
+          {"or": [{"rising_output": "KMF"}, {"rising_output": "KMR"}]},
+          {"and": [{"input": "ZS"}, {"not_both": [{"input": "SB1"}, {"input": "SB2"}]}]}
+        ]
+      }
+    },
+    {
+      "id": "P_SAFE_NO_DIRECT_FLIP",
+      "kind": "safety",
+      "description": "禁止从正转直接跳变到反转或从反转直接跳变到正转",
+      "expr": {
+        "and": [
+          {"not": {"and": [{"prev_output": "KMF"}, {"output": "KMR"}]}},
+          {"not": {"and": [{"prev_output": "KMR"}, {"output": "KMF"}]}}
+        ]
+      }
+    },
+    {
+      "id": "P_REACH_KMF",
+      "kind": "reachability",
+      "description": "正转 KMF 可达",
+      "target": {"output": "KMF"}
+    },
+    {
+      "id": "P_REACH_KMR",
+      "kind": "reachability",
+      "description": "反转 KMR 可达",
+      "target": {"output": "KMR"}
+    },
+    {
+      "id": "P_RESP_STOP",
+      "kind": "response",
+      "description": "运行中按下停止按钮 SB0=0 立即停止全部输出",
+      "when": {"or": [{"output": "KMF"}, {"output": "KMR"}]},
+      "trigger": {"not": {"input": "SB0"}},
+      "must_reach": {"all_outputs_off": true},
+      "max_steps": 1
+    },
+    {
+      "id": "P_RESP_NO_AUTORESTART",
+      "kind": "response",
+      "description": "故障/停止复位扫描周期即使按下启动键也禁止自启",
+      "when": {
+        "and": [
+          {"all_outputs_off": true},
+          {"or": [{"not": {"prev_input": "POWER"}}, {"not": {"prev_input": "SB0"}}, {"not": {"prev_input": "FR"}}]}
+        ]
+      },
+      "trigger": {
+        "and": [
+          {"input": "POWER"},
+          {"input": "SB0"},
+          {"input": "FR"},
+          {"input": "ZS"},
+          {"or": [{"input": "SB1"}, {"input": "SB2"}]}
+        ]
+      },
+      "must_reach": {"all_outputs_off": true},
+      "max_steps": 1
+    }
+  ]
+}
