@@ -1,18 +1,19 @@
+import json
 import shutil
 from pathlib import Path
 
+import httpx
 import pytest
-from streamlit.proto.TextInput_pb2 import TextInput
 from streamlit.testing.v1 import AppTest
 
-from agent import loop
+from agent import llm, loop
 from tools import deepseek_spec_proposer
 from tools.design import ROOT
 
 
 MISSING_KEY_PROMPT = (
     "请先在左下角『⚙️ 模型与 API 设置』输入你的 DeepSeek API Key"
-    "（仅当前会话有效，不会保存）；不填 Key 也可直接浏览左侧全部 11 个内置示例并操作数字孪生仿真台"
+    "（工作台仅在当前会话使用）；不填 Key 也可直接浏览左侧全部 11 个内置示例并操作数字孪生仿真台"
 )
 PUMP = "task_09_alternating_dual_pump"
 DRAFT_EXAMPLE = "task_06_dual_pump_standby"
@@ -68,9 +69,9 @@ def _unexpected_generation(*args, **kwargs):
 
 def test_public_generation_without_key_keeps_tasks_unchanged(public_workspace, monkeypatch):
     monkeypatch.setattr(loop, "run_agent", _unexpected_generation)
+    monkeypatch.setenv("LLM_API_KEY", "server-shared-fixture")
     app = _open_app()
-    key_widget = next(field for field in app.sidebar.text_input if field.label == "DeepSeek API Key")
-    assert key_widget.proto.type == TextInput.PASSWORD and key_widget.value == ""
+    assert app.session_state["visitor_api_key"]["api_key"] == ""
     assert not any(button.label == "保存到此电脑" for button in app.sidebar.button)
 
     next(field for field in app.text_area if field.label == "设计要求").input("模拟新建设计")
@@ -88,6 +89,49 @@ def test_public_generation_without_key_keeps_tasks_unchanged(public_workspace, m
     _assert_missing_key(app)
     assert not (task / "output").exists()
     assert (task / "task.md").read_bytes() == original
+
+
+def test_public_request_uses_session_key_without_persisting_it(public_workspace, monkeypatch):
+    fixture_key = "request-only-visitor-fixture"
+    api_requests = []
+    original_client = llm.OpenAI
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:19/v1")
+
+    def response(request):
+        assert request.headers["Authorization"] == f"Bearer {fixture_key}"
+        assert fixture_key.encode() not in request.content
+        api_requests.append(request.url.path)
+        if len(api_requests) == 1:
+            return httpx.Response(200, json={
+                "id": "fixture",
+                "object": "chat.completion",
+                "created": 1,
+                "model": "fixture",
+                "choices": [{
+                    "index": 0,
+                    "finish_reason": "stop",
+                    "message": {"role": "assistant", "content": "本地模拟回复"},
+                }],
+            })
+        return httpx.Response(401, json={"error": {"message": fixture_key}})
+
+    with httpx.Client(transport=httpx.MockTransport(response), trust_env=False) as client:
+        monkeypatch.setattr(llm, "OpenAI", lambda **options: original_client(http_client=client, **options))
+        first = _open_app()
+        first.session_state["visitor_api_key"]["api_key"] = fixture_key
+        next(field for field in first.text_area if field.label == "设计要求").input("模拟验收用任务")
+        _button(first, "保存并立即生成").click().run()
+        assert not first.exception
+
+    assert api_requests == ["/v1/chat/completions"] * 2
+    versions = list((public_workspace / first.session_state["task"] / "output").iterdir())
+    assert len(versions) == 1
+    version = versions[0]
+    assert json.loads((version / "run_meta.json").read_text(encoding="utf8"))["status"] == "llm_error"
+    assert (version / "trace.jsonl").is_file() and (version / "checkpoint.json").is_file()
+    assert all(fixture_key.encode() not in path.read_bytes()
+               for path in public_workspace.rglob("*") if path.is_file())
+    assert _open_app().session_state["visitor_api_key"]["api_key"] == ""
 
 
 def test_public_defect_demo_without_key(public_workspace, monkeypatch):

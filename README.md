@@ -27,7 +27,16 @@ py -3.13 -m venv .venv
 
 ## 公网演示
 
-包含 `.streamlit/public-demo` 的发布分支启用访客模式。在 Streamlit Community Cloud 选择该分支，入口填 `app.py`，Python 选 3.12，Secrets 留空。访客可以直接浏览 11 个只读示例，并在 `task_06` 至 `task_11` 操作数字孪生。在线生成使用访客在侧栏输入的 DeepSeek API Key，仅当前会话有效。访客任务和回收站跟随浏览器会话，离开前可下载成果。
+包含 `.streamlit/public-demo` 的发布分支启用访客模式。在 Streamlit Community Cloud 选择该分支，入口填 `app.py`，Python 选 3.12，Secrets 留空。访客可以直接浏览 11 个只读示例，并在 `task_06` 至 `task_11` 操作数字孪生。访客任务和回收站跟随浏览器会话，离开前可下载成果。
+
+在线生成使用访客在侧栏输入的 DeepSeek API Key。默认仅在当前会话使用。勾选「在当前浏览器记住 API Key」后，浏览器保存加密记录，下次在同一浏览器配置打开时自动回填。取消勾选会删除保存的记录，点击「清除本机保存的 Key」还会清空当前会话的输入框。
+
+浏览器回归可在启用访客模式的实例上运行，使用的都是假 Key。
+
+```powershell
+uv run --isolated --with playwright==1.65.2 python -m playwright install --only-shell chromium
+uv run --isolated --with playwright==1.65.2 python scripts/check_browser_key.py http://localhost:8501
+```
 
 ## 查看案例与离线复验
 

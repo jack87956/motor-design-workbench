@@ -32,6 +32,7 @@ from uuid import uuid4
 import streamlit as st
 from agent.llm import DEFAULTS, setting
 from agent.credentials import load_key, save_key
+from agent.browser_key import render_browser_key
 from agent.loop import run_agent
 from tools.design import ROOT, STAGE_LABELS
 from tools.files import safe, save_upload
@@ -197,7 +198,7 @@ def check_generation_key(api_key):
     if public_demo and not api_key:
         st.warning(
             "请先在左下角『⚙️ 模型与 API 设置』输入你的 DeepSeek API Key"
-            "（仅当前会话有效，不会保存）；不填 Key 也可直接浏览左侧全部 11 个内置示例并操作数字孪生仿真台"
+            "（工作台仅在当前会话使用）；不填 Key 也可直接浏览左侧全部 11 个内置示例并操作数字孪生仿真台"
         )
         return False
     return True
@@ -1139,7 +1140,9 @@ with st.sidebar:
     st.divider()
     with st.expander("⚙️ 模型与 API 设置", expanded=False):
         key = ""
-        if not public_demo and os.name == "nt":
+        if public_demo:
+            key = render_browser_key(st.session_state.visitor_session_id)
+        elif os.name == "nt":
             with st.form("save_credential", clear_on_submit=False):
                 entered_key = st.text_input("DeepSeek API Key", type="password", help="已保存的密钥会自动使用；更换时在此输入新密钥。")
                 save_clicked = st.form_submit_button("保存到此电脑")
@@ -1161,8 +1164,6 @@ with st.sidebar:
                     key = load_key() or ""
         else:
             key = st.text_input("DeepSeek API Key", type="password").strip()
-            if public_demo and not key:
-                key = os.environ.get("LLM_API_KEY", "").strip() or os.environ.get("DEEPSEEK_API_KEY", "").strip()
         model = st.text_input("模型", value=setting("LLM_MODEL") or DEFAULTS["model"])
 
     trash_items = (
