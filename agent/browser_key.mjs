@@ -65,6 +65,8 @@ async function hydrate(state) {
                 state.remember = true;
                 state.message = SAVED;
             }
+        } else {
+            state.message = "";
         }
     } catch {
         state.message = "无法读取浏览器中的 Key，可在本次会话手动输入。";

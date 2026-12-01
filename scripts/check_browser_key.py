@@ -57,6 +57,7 @@ def expect_empty(frame, field, remember):
     expect(field).to_have_value("")
     expect(remember).not_to_be_checked()
     assert record(frame) is None
+    expect(frame.get_by_test_id("stSidebar").get_by_text("正在读取浏览器设置…", exact=True)).to_have_count(0)
 
 
 def remember_key(frame, field, remember, value):
