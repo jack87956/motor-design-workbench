@@ -9,7 +9,7 @@
 
 | 交付物 | 入口 |
 |---|---|
-| 智能体 | 双击“启动工作台.cmd” |
+| 智能体 | [在线演示入口（Streamlit）](https://motor-design-workbench-huu3qfspwuhegfr2dtedft.streamlit.app/)（免登录免 Key 体验）；本机运行双击“启动工作台.cmd” |
 | 工具清单 | [TOOLS.md](TOOLS.md) |
 | 智能体规则 | [agent_rules.md](agent_rules.md) |
 | 主循环 | [agent/loop.py](agent/loop.py) |
@@ -26,6 +26,8 @@ py -3.13 -m venv .venv
 如下载慢可给 pip install 追加 `-i https://pypi.tuna.tsinghua.edu.cn/simple`。网页侧栏输入 DeepSeek API Key 与模型名；点击“保存到此电脑”后可由当前用户的 Windows 凭据管理器长期保存，下次可留空。命令行读取 LLM_API_KEY（或 DEEPSEEK_API_KEY）、LLM_MODEL、可选 LLM_BASE_URL 和 LLM_EXTRA_BODY。默认使用 DeepSeek 官方地址。模型名称请查[首次调用 API](https://api-docs.deepseek.com/zh-cn/)。不得将密钥放入仓库。
 
 ## 公网演示
+
+公网在线演示地址：https://motor-design-workbench-huu3qfspwuhegfr2dtedft.streamlit.app/ （公开仓库：https://github.com/jack87956/motor-design-workbench ）。
 
 包含 `.streamlit/public-demo` 的发布分支启用访客模式。在 Streamlit Community Cloud 选择该分支，入口填 `app.py`，Python 选 3.12，Secrets 留空。访客可以直接浏览 11 个只读示例，并在 `task_06` 至 `task_11` 操作数字孪生。访客任务和回收站跟随浏览器会话，离开前可下载成果。
 
