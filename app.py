@@ -50,8 +50,8 @@ st.html(
     <style>
     /* 类 ChatGPT / Antigravity 左侧任务栏 + 右侧对话主区样式 */
     .block-container {
-        padding-top: 4.5rem;
-        padding-bottom: 5.5rem;
+        padding-top: 2.8rem;
+        padding-bottom: 7rem;
     }
     [data-testid="stSidebar"] > div:first-child {
         padding-top: 0.75rem;
@@ -159,7 +159,7 @@ st.html(
     }
     .chat-hero {
         text-align: center;
-        padding: 1.8rem 1rem 1.2rem 1rem;
+        padding: 0.9rem 1rem 0.75rem 1rem;
     }
     .chat-hero h1 {
         font-size: 1.95rem;
@@ -1593,7 +1593,7 @@ if chosen == "新建任务":
                 thinking=bool(st.session_state.get("think_mode::__new__", False)),
             )
 
-    in_col, think_col = st.columns([0.80, 0.20], gap="small", vertical_alignment="center")
+    in_col, think_col = st.columns([0.76, 0.24], gap="small", vertical_alignment="center")
     chat_val = in_col.chat_input(
         "输入你的电气控制设计需求（可点击左侧回形针附带铭牌、清单或自定义性质包 JSON）…",
         accept_file="multiple",
@@ -1758,7 +1758,7 @@ placeholder_text = (
     if is_personal
     else "继续对话：发送需求后将自动复制为你的个人项目副本并生成新版本…"
 )
-follow_col, follow_think_col = st.columns([0.80, 0.20], gap="small", vertical_alignment="center")
+follow_col, follow_think_col = st.columns([0.76, 0.24], gap="small", vertical_alignment="center")
 follow_val = follow_col.chat_input(
     placeholder_text,
     accept_file="multiple",
