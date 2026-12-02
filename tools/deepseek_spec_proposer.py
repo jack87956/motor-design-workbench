@@ -45,9 +45,10 @@ SYSTEM_PROMPT = """你是一位资深工业电气与 PLC 控制系统架构师�
 4. 语义关键提醒（请仔细遵守，避免常见验证反例）：
    - priority 越小优先级越高（例如安全停机/急停/过载优先设为 0，故障反馈保护设为 1~2，正常动作设为 10）。
    - 若要保证“停止/故障复位后的扫描周期即使启动按钮仍按住也禁止自动重启”，启动转移的 guard 中必须同时包含 "rising": ["SB1"] 与 "prev_all_true": ["POWER", "SB0", ...]（所有健康信号上一扫描也为 1）。
-   - 定时器只有在所在状态的 active_timers 中时才运行；离开不包含该定时器的状态时自动复位为 idle。
+   - 定时器只有在所在状态的 active_timers 中时才运行；离开不包含该定时器的状态时自动复位为 idle。每个延时阶段须用独立阶段状态启动对应定时器，严禁在 IDLE 提前启动。
    - 若某项延时要求 t_B - t_A >= X ms，必须确保该定时器 preset_ms >= X，且仅在事件 A 发生时或之后进入的状态中启动，并由 guard 中的 "timers_done": ["T_xxx"] 门控进入事件 B。
-   - 不要在 guard 中放入未在 inputs 或 timers 中声明的标识；必须完整声明所有 required_inputs 与 required_outputs。
+   - 故障累计闭锁计数器（如 C_FAULT）仅允许在明确复位按钮（如 RST 上升沿）触发且安全条件满足时通过 reset_counters 清零，严禁在 IDLE 或普通急停/失电转移中清零；若反馈指明 required_state_ids 或 required_counter_ids，必须严格沿用这些标识。
+   - 不要在 guard 中放入未在 inputs、timers 或 counters 中声明的标识；必须完整声明所有 required_inputs 与 required_outputs。
 """
 
 
@@ -63,8 +64,8 @@ def _extract_json(text):
 
 
 class DeepSeekSpecProposer:
-    def __init__(self, key=None, model=None, max_tokens=4000):
-        self.client = DeepSeek(key=key, model=model)
+    def __init__(self, key=None, model=None, max_tokens=4000, *, thinking=None):
+        self.client = DeepSeek(key=key, model=model, thinking=thinking)
         self.model = self.client.model
         self.max_tokens = max_tokens
         self.raw_replies = []
@@ -110,7 +111,7 @@ class DeepSeekSpecProposer:
                     messages=messages,
                     temperature=0,
                     max_tokens=self.max_tokens,
-                    timeout=60,
+                    timeout=90,
                     extra_body=self.client.extra_body,
                 )
                 break

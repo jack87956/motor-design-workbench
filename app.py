@@ -17,7 +17,7 @@ from tools.digital_twin import (
 from tools.control_repair import run_repair_loop
 from tools.control_verify import verify_spec
 from tools.deepseek_spec_proposer import DeepSeekSpecProposer
-from tools.pack_drafting import freeze_property_pack
+from tools.pack_drafting import analyze_pack_draft_risks, freeze_property_pack
 from tools.version import sha
 import copy
 import csv
@@ -34,6 +34,12 @@ import streamlit as st
 from agent.llm import DEFAULTS, setting
 from agent.credentials import load_key, save_key
 from agent.browser_key import render_browser_key
+from agent.browser_tasks import (
+    MAX_BROWSER_STORAGE_BYTES,
+    get_browser_cache_status,
+    request_clear_browser_cache,
+    sync_browser_tasks,
+)
 from agent.loop import run_agent
 from tools.design import ROOT, STAGE_LABELS
 from tools.files import safe, save_upload
@@ -193,6 +199,96 @@ if public_demo:
     base = base / ".sessions" / st.session_state.visitor_session_id
 base.mkdir(parents=True, exist_ok=True)
 trash = base / ".trash"
+browser_cache_status = (
+    sync_browser_tasks(base, trash, st.session_state.visitor_session_id)
+    if public_demo
+    else None
+)
+
+
+def load_task_thinking(task_dir):
+    """读取单个任务独立的深度思考开关（各任务完全隔离，互不影响）。"""
+    prefs_file = task_dir / ".task_prefs.json"
+    if prefs_file.is_file():
+        try:
+            data = json.loads(prefs_file.read_text(encoding="utf8"))
+            return bool(data.get("thinking", False))
+        except (OSError, ValueError):
+            return False
+    return False
+
+
+def save_task_thinking(task_dir, enabled):
+    """将单个任务的深度思考强度保存至任务目录内（公网模式下自动增量同步到浏览器 IndexedDB）。"""
+    if task_dir.parent != base:
+        return
+    prefs_file = task_dir / ".task_prefs.json"
+    prefs_file.write_text(
+        json.dumps({"thinking": bool(enabled)}, ensure_ascii=False),
+        encoding="utf8",
+        newline="\n",
+    )
+
+
+def render_thinking_toggle(scope_key, *, task_dir=None, container=None):
+    """在输入框右侧渲染按任务独立隔离的「深度思考」开关并返回当前状态。"""
+    widget_key = f"think_mode::{scope_key}"
+    if widget_key not in st.session_state:
+        st.session_state[widget_key] = load_task_thinking(task_dir) if task_dir is not None else False
+    target = container if container is not None else st
+    enabled = target.toggle(
+        "🧠 深度思考",
+        key=widget_key,
+        help="仅作用于当前任务，任务间完全独立。开启后启用 DeepSeek 思考链并放宽步数/修复预算，适合复杂无模板盲测；关闭为默认快速模式。",
+    )
+    if task_dir is not None and task_dir.parent == base:
+        if load_task_thinking(task_dir) != bool(enabled):
+            save_task_thinking(task_dir, bool(enabled))
+    return bool(enabled)
+
+
+def unfreeze_task_pack(task_dir, reason_note=""):
+    """仅由人工点击触发：归档并移除 materials/frozen_pack.json，恢复可编辑/重草状态（AI 无权调用）。"""
+    frozen_path = task_dir / "materials" / "frozen_pack.json"
+    archived = None
+    if frozen_path.is_file():
+        hist_dir = task_dir / ".pack_history"
+        hist_dir.mkdir(exist_ok=True)
+        ts = datetime.now().strftime("%Y%m%d-%H%M%S")
+        archived = hist_dir / f"unfrozen_pack_{ts}.json"
+        shutil.move(str(frozen_path), str(archived))
+    if reason_note:
+        with (task_dir / "task.md").open("a", encoding="utf8") as f:
+            f.write("\n\n" + reason_note.strip())
+    return archived
+
+
+def _latest_verify_feedback(folder):
+    """从运行轨迹 trace.jsonl 中提取最后一轮 verify_control_spec 的结构化失败反馈与反例。"""
+    trace_file = folder / "trace.jsonl"
+    if not trace_file.is_file():
+        return None
+    latest = None
+    try:
+        for line in trace_file.read_text(encoding="utf8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            ev = json.loads(line)
+            if ev.get("tool") == "verify_control_spec" and isinstance(ev.get("result"), dict):
+                latest = ev["result"]
+    except (OSError, ValueError):
+        return None
+    return latest
+
+
+def _format_bytes(size_bytes):
+    size = max(0, int(size_bytes or 0))
+    if size < 1024:
+        return f"{size} B"
+    if size < 1024 * 1024:
+        return f"{size / 1024:.1f} KB"
+    return f"{size / (1024 * 1024):.2f} MB"
 
 
 def check_generation_key(api_key):
@@ -270,7 +366,7 @@ def _read_csv_rows(path):
         return list(csv.DictReader(f))
 
 
-def render_pack_draft_gate(task_dir, folder, meta, api_key, model_name):
+def render_pack_draft_gate(task_dir, folder, meta, api_key, model_name, *, thinking=False):
     draft_path = folder / "draft_property_pack.json"
     draft = json.loads(draft_path.read_text(encoding="utf8"))
     info = meta.get("pending_pack_draft") or {}
@@ -287,6 +383,14 @@ def render_pack_draft_gate(task_dir, folder, meta, api_key, model_name):
     )
     if draft.get("environment_assumptions"):
         st.markdown("- **环境约束**：" + "；".join(a.get("description", a["id"]) for a in draft["environment_assumptions"]))
+    risks = info.get("review_risks")
+    if risks is None:
+        risks = analyze_pack_draft_risks(draft)
+    if risks:
+        st.warning(
+            "⚠️ **冻结前人工语义复核提示（建议逐条确认后再冻结）**：\n"
+            + "\n".join(f"- {r}" for r in risks)
+        )
     if "hardware" in draft:
         hardware = draft["hardware"]
         source = hardware["supply_evidence"]
@@ -326,6 +430,17 @@ def render_pack_draft_gate(task_dir, folder, meta, api_key, model_name):
     frozen_path = task_dir / "materials" / "frozen_pack.json"
     if frozen_path.is_file():
         st.info("本任务已完成性质包冻结，可在下方对话框继续发送指令，或在左侧项目版本树中查看最新通过版本。")
+        if st.button(
+            "🔓 人工解锁当前冻结性质包（修订后可重新冻结）",
+            key=f"unfreeze_gate_btn_{folder.name}",
+            help="仅由人工触发：将当前 frozen_pack.json 归档移出，恢复草案审核与重新冻结状态（AI 永不自动解锁）。",
+        ):
+            unfreeze_task_pack(
+                task_dir,
+                reason_note="【人工操作】已手动解锁原冻结性质包，准备重新审核并冻结新版本性质包。",
+            )
+            st.toast("已人工解锁性质包，可微调后重新冻结", icon="🔓")
+            st.rerun()
         return
 
     if st.button(
@@ -343,10 +458,11 @@ def render_pack_draft_gate(task_dir, folder, meta, api_key, model_name):
             f.write(
                 f"\n\n【人工审核确认 · 性质包已冻结】pack_id=`{sealed['pack_id']}`，"
                 f"SHA-256=`{sealed['pack_sha256']}`，路径=`{sealed['path']}`。"
-                "请调用 list_property_packs → verify_control_spec → export_control_spec 完成控制设计、物理综合与 FX2N 编译。"
+                "请先读取 materials/frozen_pack.json 原文，再调用 list_property_packs → verify_control_spec → export_control_spec 完成控制设计、物理综合与 FX2N 编译。"
             )
-        with st.spinner("已锁定冻结性质包，正在由智能体设计控制逻辑、综合原理图与证明 FX2N 指令表…"):
-            run_agent(task_dir, key=api_key, model=model_name)
+        mode_note = "（深度思考模式）" if thinking else ""
+        with st.spinner(f"已锁定冻结性质包，正在由智能体设计控制逻辑、综合原理图与证明 FX2N 指令表{mode_note}…"):
+            run_agent(task_dir, key=api_key, model=model_name, thinking=thinking)
         rel = str(task_dir.relative_to(ROOT))
         st.session_state.pop(f"sel_ver_{rel}", None)
         st.session_state.next_task = rel
@@ -479,7 +595,7 @@ def render_twin(folder, spec, eng_model):
             } for item in state.history])
 
 
-def render_stage3_version(folder, meta, api_key, model_name):
+def render_stage3_version(folder, meta, api_key, model_name, *, thinking=False):
     try:
         content_hashes = tuple(sha(folder / name) for name in sorted(STAGE3_CORE_FILES | {"deliverables.json"}))
     except OSError:
@@ -621,7 +737,7 @@ def render_stage3_version(folder, meta, api_key, model_name):
         else:
             with st.spinner("独立验证器已检出注入反例，正在调用 DeepSeek 凭反例修复…"):
                 req_text = (folder / "task_snapshot.md").read_text(encoding="utf8") if (folder / "task_snapshot.md").exists() else spec.get("description", "")
-                proposer = DeepSeekSpecProposer(key=api_key, model=model_name)
+                proposer = DeepSeekSpecProposer(key=api_key, model=model_name, thinking=thinking)
 
                 def seeded(*, round_idx, requirement_text, property_pack, prev_spec, feedback):
                     if round_idx == 1:
@@ -792,7 +908,7 @@ def restore_version(task_dir, ver_name):
     return dst.name
 
 
-def _create_project(title, body, uploads, active_pack, run_now, api_key, model_name):
+def _create_project(title, body, uploads, active_pack, run_now, api_key, model_name, *, thinking=False):
     if run_now and not check_generation_key(api_key):
         return
     prefix = "stage3-" if active_pack is not None else ""
@@ -810,29 +926,166 @@ def _create_project(title, body, uploads, active_pack, run_now, api_key, model_n
         first_line = next((ln.strip().lstrip("#").strip() for ln in final_body.splitlines() if ln.strip()), "")
         auto_title = (first_line[:22] + ("…" if len(first_line) > 22 else "")) or "电气控制设计"
     (new_task / "task.md").write_text("# " + auto_title + "\n\n" + final_body, encoding="utf8")
+    save_task_thinking(new_task, thinking)
     if uploads:
         store_uploads(new_task, uploads)
     if run_now:
         with st.chat_message("user"):
             st.markdown(final_body)
         with st.chat_message("assistant"):
-            with st.spinner("正在由智能体读取资料、调用工具并执行多维验证…"):
-                run_agent(new_task, key=api_key, model=model_name)
+            mode_note = "（深度思考模式）" if thinking else ""
+            with st.spinner(f"正在由智能体读取资料、调用工具并执行多维验证{mode_note}…"):
+                run_agent(new_task, key=api_key, model=model_name, thinking=thinking)
     rel = str(new_task.relative_to(ROOT))
     st.session_state["sec_open_personal"] = True
     st.session_state.setdefault("proj_open_map", {})[rel] = True
+    st.session_state["_reset_new_think"] = True
     st.session_state.pop(f"sel_ver_{rel}", None)
     st.session_state.next_task = rel
     st.rerun()
 
 
-def render_version_body(task_dir, folder, meta, api_key, model_name):
+def render_stage3_failure_diagnostics(task_dir, folder, meta, api_key, model_name, *, thinking=False):
+    """当五维形式化验证未通过时，展示结构化失败性质与反例，并提供人工可控的续修/解锁重草出口。"""
+    ver = meta.get("verification") or {}
+    failed = ver.get("failed") or []
+    verified = ver.get("verified") or []
+    if not failed:
+        return
+
+    st.subheader("🔍 五维形式化验证未通过诊断")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("已通过性质", f"{len(verified)}/{len(verified) + len(failed)}")
+    c2.metric("未通过性质", f"{len(failed)} 项")
+    c3.metric("已尝试修复", f"{ver.get('rounds_used', 0)} 轮")
+    c4.metric("本版推理模式", "🧠 深度思考" if meta.get("thinking") else "⚡ 快速模式")
+
+    st.table([
+        {
+            "性质 ID": item.get("id", ""),
+            "维度": item.get("kind", ""),
+            "原因码": item.get("reason_code", ""),
+            "诊断说明": item.get("message", ""),
+        }
+        for item in failed
+    ])
+
+    latest_fb = _latest_verify_feedback(folder) or {}
+    fb_failed = latest_fb.get("failed_properties") or []
+    if fb_failed:
+        with st.expander("🔎 查看失败性质完整定义、修复建议与最短反例轨迹", expanded=True):
+            if latest_fb.get("required_state_ids"):
+                st.caption("冻结性质包引用的状态名：" + ", ".join(f"`{s}`" for s in latest_fb["required_state_ids"]))
+            if latest_fb.get("required_counter_ids"):
+                st.caption("冻结性质包引用的计数器：" + ", ".join(f"`{c}`" for c in latest_fb["required_counter_ids"]))
+            for fp in fb_failed:
+                st.markdown(f"**`{fp.get('id')}`** · `{fp.get('reason_code')}` · {fp.get('message', '')}")
+                if fp.get("repair_hint"):
+                    st.caption("💡 修复建议：" + fp["repair_hint"])
+                if fp.get("property_spec"):
+                    st.code(json.dumps(fp["property_spec"], ensure_ascii=False, indent=2), language="json")
+                ce = fp.get("counterexample") or []
+                if ce:
+                    st.table([
+                        {
+                            "步": row.get("step"),
+                            "转移": f"{row.get('from_state')} → {row.get('to_state')} ({row.get('transition') or '保持'})",
+                            "输入=1": ", ".join(row.get("inputs") or ()),
+                            "到期定时": ", ".join(row.get("expired_timers") or ()),
+                            "输出=1": ", ".join(row.get("outputs") or ()),
+                            "计数器": ", ".join(f"{k}={v}" for k, v in (row.get("counters") or {}).items()),
+                        }
+                        for row in ce
+                    ])
+
+    if task_dir.parent != base:
+        return
+
+    frozen_path = task_dir / "materials" / "frozen_pack.json"
+    rel = str(task_dir.relative_to(ROOT))
+    reason_summary = ", ".join(ver.get("warnings") or sorted({f.get("reason_code", "") for f in failed if f.get("reason_code")}))
+    failed_ids = ", ".join(f.get("id", "") for f in failed if f.get("id"))
+
+    st.markdown("**人工干预出口**（严格维持「AI 永不私改冻结性质包」原则，仅由人工决定续修或解锁重审）")
+    col_retry, col_redraft = st.columns(2)
+    if col_retry.button(
+        "🧠 保持当前冻结包 · 开启深度思考再修复一轮",
+        type="primary",
+        key=f"diag_deep_retry_{folder.name}",
+        use_container_width=True,
+    ) and check_generation_key(api_key):
+        save_task_thinking(task_dir, True)
+        st.session_state["_pending_think_set"] = (rel, True)
+        with (task_dir / "task.md").open("a", encoding="utf8") as f:
+            f.write(
+                f"\n\n用户补充：上一版在性质 [{failed_ids}] 上报 {reason_summary}。"
+                "请先读取 materials/frozen_pack.json 完整冻结条款，保留当前冻结包不变，逐项对照反例修正控制规格并重新通过五维验证。"
+            )
+        with st.spinner("已为本任务开启深度思考模式，正在重新综合与验证控制规格…"):
+            run_agent(task_dir, key=api_key, model=model_name, thinking=True)
+        st.session_state.pop(f"sel_ver_{rel}", None)
+        st.session_state.next_task = rel
+        st.rerun()
+
+    if frozen_path.is_file():
+        if col_redraft.button(
+            "🔓 人工解锁性质包 · 让 AI 结合报错重新起草草案",
+            key=f"diag_unfreeze_redraft_{folder.name}",
+            use_container_width=True,
+        ) and check_generation_key(api_key):
+            unfreeze_task_pack(
+                task_dir,
+                reason_note=(
+                    f"【人工解锁重草】原冻结性质包在五维验证中持续失败（性质：{failed_ids}；原因码：{reason_summary}），"
+                    "可能存在性质包条款自相矛盾或缺失 reset_on/健康前提。我已人工移除原冻结包，"
+                    "请检查冲突原因并重新调用 propose_property_pack_draft 提交修正后的性质包草案（frozen=false）供我重新审核冻结。"
+                ),
+            )
+            with st.spinner("已人工解锁原性质包，正在让智能体按失败诊断重新起草性质包草案…"):
+                run_agent(task_dir, key=api_key, model=model_name, thinking=thinking)
+            st.session_state.pop(f"sel_ver_{rel}", None)
+            st.session_state.next_task = rel
+            st.rerun()
+
+        with st.expander("✏️ 人工解锁并手动微调当前冻结性质包 JSON"):
+            cur_raw = frozen_path.read_text(encoding="utf8")
+            edited_pack_raw = st.text_area(
+                "编辑性质包 JSON（保存后将校验结构与语义一致性，重新锁定 SHA-256 并运行验证）",
+                value=cur_raw,
+                height=260,
+                key=f"diag_edit_pack_{folder.name}",
+            )
+            if st.button(
+                "保存修订 · 重新冻结并验证",
+                key=f"diag_reseal_btn_{folder.name}",
+            ) and check_generation_key(api_key):
+                try:
+                    candidate_pack = json.loads(edited_pack_raw)
+                    unfreeze_task_pack(task_dir)
+                    sealed = freeze_property_pack(candidate_pack, task_dir, filename="frozen_pack.json")
+                except (ValueError, KeyError, json.JSONDecodeError) as exc:
+                    st.error(f"修订后的性质包未通过结构与语义预检：{exc}")
+                else:
+                    with (task_dir / "task.md").open("a", encoding="utf8") as f:
+                        f.write(
+                            f"\n\n【人工审核确认 · 性质包已修订重冻结】pack_id=`{sealed['pack_id']}`，"
+                            f"SHA-256=`{sealed['pack_sha256']}`，路径=`{sealed['path']}`。"
+                            "请读取最新 materials/frozen_pack.json 并重新完成控制设计与五维验证。"
+                        )
+                    with st.spinner("已重新冻结修订后的性质包，正在设计与验证…"):
+                        run_agent(task_dir, key=api_key, model=model_name, thinking=thinking)
+                    st.session_state.pop(f"sel_ver_{rel}", None)
+                    st.session_state.next_task = rel
+                    st.rerun()
+
+
+def render_version_body(task_dir, folder, meta, api_key, model_name, *, thinking=False):
     st.info(f"{status_icon(meta)} {meta['status']} · {meta['message']}")
     if (folder / "draft_property_pack.json").is_file() and meta.get("artifact_kind") == "stage4_pack_draft":
-        render_pack_draft_gate(task_dir, folder, meta, api_key, model_name)
+        render_pack_draft_gate(task_dir, folder, meta, api_key, model_name, thinking=thinking)
     elif meta["status"] == "complete":
         if meta.get("deliverables_schema") == 3 or (folder / "control_spec.json").exists():
-            render_stage3_version(folder, meta, api_key, model_name)
+            render_stage3_version(folder, meta, api_key, model_name, thinking=thinking)
         else:
             if meta.get("deliverables_schema") or (folder / "deliverables.json").exists():
                 errors = inspect_deliverables(folder)
@@ -869,6 +1122,8 @@ def render_version_body(task_dir, folder, meta, api_key, model_name):
                     if p.is_file():
                         bundle.write(p, p.name)
             st.download_button("下载本版成果", buf.getvalue(), folder.name + ".zip", "application/zip")
+    elif (meta.get("verification") or {}).get("failed"):
+        render_stage3_failure_diagnostics(task_dir, folder, meta, api_key, model_name, thinking=thinking)
     trace_file = folder / "trace.jsonl"
     if trace_file.is_file():
         with st.expander("运行轨迹"):
@@ -1205,10 +1460,43 @@ with st.sidebar:
                         else:
                             st.session_state[f"sel_ver_{chosen}"] = restored
                             st.rerun()
+        if public_demo:
+            st.divider()
+            cs = get_browser_cache_status(st.session_state.visitor_session_id)
+            cap_mb = MAX_BROWSER_STORAGE_BYTES // (1024 * 1024)
+            if cs["hydrated"]:
+                st.caption(
+                    f"💾 本机浏览器任务缓存：已同步 {cs['entry_count']} 项 · "
+                    f"{_format_bytes(cs['total_bytes'])} / {cap_mb} MB（自动保存，无痕窗口隔离）"
+                )
+            else:
+                st.caption("💾 本机浏览器任务缓存：正在连接本机 IndexedDB…")
+            if cs["warning"]:
+                st.warning(cs["warning"])
+            if st.button(
+                "🧹 清空本机浏览器任务缓存",
+                key="btn_clear_browser_cache_arm",
+                help="清除当前浏览器中持久化的全部个人任务与回收站（不影响 11 个内置示例及已保存的 API Key）。",
+            ):
+                st.session_state["confirm_clear_browser_cache"] = True
+            if st.session_state.get("confirm_clear_browser_cache"):
+                st.warning("将清空当前浏览器 IndexedDB 中的全部个人任务与回收站（内置示例与 API Key 不受影响）：")
+                cc1, cc2 = st.columns(2)
+                if cc1.button("确认清空本机缓存", key="btn_clear_browser_cache_confirm", type="primary"):
+                    request_clear_browser_cache(base, trash, st.session_state.visitor_session_id)
+                    st.session_state.pop("confirm_clear_browser_cache", None)
+                    st.session_state.next_task = "新建任务"
+                    st.toast("已清空本机浏览器任务缓存", icon="🧹")
+                    st.rerun()
+                if cc2.button("取消", key="btn_clear_browser_cache_cancel"):
+                    st.session_state.pop("confirm_clear_browser_cache", None)
+                    st.rerun()
 
 
 # ---------------- 右侧主对话区 ----------------
 if chosen == "新建任务":
+    if st.session_state.pop("_reset_new_think", False):
+        st.session_state.pop("think_mode::__new__", None)
     st.markdown(
         """
         <div class="chat-hero">
@@ -1294,14 +1582,25 @@ if chosen == "新建任务":
         if (create or create_and_run) and not request.strip():
             st.warning("请填写设计要求，再保存任务。")
         if (create or create_and_run) and request.strip():
-            _create_project(title, request, uploads, active_pack, run_now=create_and_run, api_key=key, model_name=model)
+            _create_project(
+                title,
+                request,
+                uploads,
+                active_pack,
+                run_now=create_and_run,
+                api_key=key,
+                model_name=model,
+                thinking=bool(st.session_state.get("think_mode::__new__", False)),
+            )
 
-    chat_val = st.chat_input(
+    in_col, think_col = st.columns([0.80, 0.20], gap="small", vertical_alignment="center")
+    chat_val = in_col.chat_input(
         "输入你的电气控制设计需求（可点击左侧回形针附带铭牌、清单或自定义性质包 JSON）…",
         accept_file="multiple",
         file_type=["md", "txt", "csv", "pdf", "json"],
         key="new_chat_input",
     )
+    new_thinking = render_thinking_toggle("__new__", container=think_col)
     chat_text, chat_files = _unpack_chat_input(chat_val)
     if chat_text or chat_files:
         _create_project(
@@ -1312,6 +1611,7 @@ if chosen == "新建任务":
             run_now=True,
             api_key=key,
             model_name=model,
+            thinking=new_thinking,
         )
     st.stop()
 
@@ -1320,6 +1620,14 @@ if chosen == "新建任务":
 task = safe(ROOT, chosen)
 is_personal = task.parent == base
 proj_title = task_title(task)
+task_think_key = f"think_mode::{chosen}"
+pending_think = st.session_state.get("_pending_think_set")
+if isinstance(pending_think, tuple) and len(pending_think) == 2 and pending_think[0] == chosen:
+    st.session_state.pop("_pending_think_set", None)
+    st.session_state[task_think_key] = bool(pending_think[1])
+if task_think_key not in st.session_state:
+    st.session_state[task_think_key] = load_task_thinking(task)
+current_thinking = bool(st.session_state[task_think_key])
 versions = list_versions(task)
 total_vers = len(versions)
 active_ver_name = st.session_state.get(f"sel_ver_{chosen}")
@@ -1399,8 +1707,9 @@ if not versions_chrono:
     with st.chat_message("assistant"):
         st.markdown("当前项目已保存，尚未生成设计版本。你可以直接点击下方按钮立即开始，或在底部对话框补充工况条件后发送。")
         if st.button("🚀 立即生成本版初稿", type="primary", key=f"quick_run_{chosen}") and check_generation_key(key):
-            with st.spinner("正在读取资料、调用工具并记录轨迹…"):
-                run_agent(task, key=key, model=model)
+            mode_note = "（深度思考模式）" if current_thinking else ""
+            with st.spinner(f"正在读取资料、调用工具并记录轨迹{mode_note}…"):
+                run_agent(task, key=key, model=model, thinking=current_thinking)
             st.session_state.pop(f"sel_ver_{chosen}", None)
             st.session_state.next_task = chosen
             st.rerun()
@@ -1417,7 +1726,8 @@ else:
         is_current = folder.name == active_ver_name
         with st.chat_message("assistant"):
             vh1, vh2 = st.columns([0.86, 0.14], gap="small", vertical_alignment="center")
-            vh1.markdown(f"**版本 v{v_num}** · `{folder.name}` · {status_icon(meta)} `{meta.get('status', '')}`")
+            think_tag = " · 🧠 深度思考" if meta.get("thinking") else ""
+            vh1.markdown(f"**版本 v{v_num}** · `{folder.name}` · {status_icon(meta)} `{meta.get('status', '')}`{think_tag}")
             if is_personal:
                 if vh2.button("🗑 删除", key=f"chat_del_ver_{chosen}_{folder.name}", type="tertiary", use_container_width=True, help="删除此版本"):
                     try:
@@ -1430,7 +1740,7 @@ else:
                         st.toast(f"已删除版本 v{v_num}", icon="🗑")
                         st.rerun()
             if is_current:
-                render_version_body(task, folder, meta, key, model)
+                render_version_body(task, folder, meta, key, model, thinking=current_thinking)
             else:
                 st.caption(meta.get("message", ""))
                 if st.button(f"展开查看 v{v_num} 完整成果", key=f"open_ver_{chosen}_{folder.name}", type="secondary"):
@@ -1442,18 +1752,20 @@ else:
         with st.chat_message("user"):
             st.markdown(extra_turn)
 
-# 底部固定对话框
+# 底部对话框 + 右侧任务级独立「深度思考」开关
 placeholder_text = (
     "继续对话：补充工况条件、调整保护参数、回答追问，或附带铭牌/性质包生成新版本…"
     if is_personal
     else "继续对话：发送需求后将自动复制为你的个人项目副本并生成新版本…"
 )
-follow_val = st.chat_input(
+follow_col, follow_think_col = st.columns([0.80, 0.20], gap="small", vertical_alignment="center")
+follow_val = follow_col.chat_input(
     placeholder_text,
     accept_file="multiple",
     file_type=["md", "txt", "csv", "pdf", "json"],
     key=f"chat_in_{chosen}",
 )
+current_thinking = render_thinking_toggle(chosen, task_dir=task, container=follow_think_col)
 follow_text, follow_files = _unpack_chat_input(follow_val)
 if (follow_text or follow_files) and check_generation_key(key):
     target_task = task
@@ -1466,6 +1778,7 @@ if (follow_text or follow_files) and check_generation_key(key):
             (new_task / "materials").mkdir()
         shutil.copyfile(task / "task.md", new_task / "task.md")
         target_task = new_task
+    save_task_thinking(target_task, current_thinking)
     if follow_text:
         with (target_task / "task.md").open("a", encoding="utf8") as f:
             f.write("\n\n用户补充：" + follow_text)
@@ -1474,8 +1787,9 @@ if (follow_text or follow_files) and check_generation_key(key):
     with st.chat_message("user"):
         st.markdown(follow_text or "已追加附件，请重新生成设计方案。")
     with st.chat_message("assistant"):
-        with st.spinner("正在读取资料、调用工具并记录轨迹…"):
-            run_agent(target_task, key=key, model=model)
+        mode_note = "（深度思考模式）" if current_thinking else ""
+        with st.spinner(f"正在读取资料、调用工具并记录轨迹{mode_note}…"):
+            run_agent(target_task, key=key, model=model, thinking=current_thinking)
     rel = str(target_task.relative_to(ROOT))
     st.session_state.pop(f"sel_ver_{rel}", None)
     st.session_state.next_task = rel

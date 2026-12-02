@@ -33,7 +33,34 @@ def bounded_chat(client, messages, deadline):
     return future.result(timeout=remaining)
 
 
-def run_agent(task_dir, max_steps=15, *, key=None, model=None, mock=None, max_seconds=300):
+def _extract_reasoning(msg):
+    if isinstance(msg, dict):
+        return msg.get("reasoning_content")
+    val = getattr(msg, "reasoning_content", None)
+    if val is not None:
+        return val
+    extra = getattr(msg, "model_extra", None)
+    if isinstance(extra, dict):
+        return extra.get("reasoning_content")
+    return None
+
+
+def _normalize_assistant_msg(msg):
+    """兼容 OpenAI SDK 对象与 DeepSeek 思考链 reasoning_content 多轮工具调用。"""
+    if isinstance(msg, dict):
+        return msg
+    if hasattr(msg, "model_dump"):
+        dumped = msg.model_dump(exclude_none=True)
+        reasoning = _extract_reasoning(msg)
+        if reasoning is not None and "reasoning_content" not in dumped:
+            dumped["reasoning_content"] = reasoning
+        return dumped
+    return msg
+
+
+def run_agent(task_dir, max_steps=22, *, key=None, model=None, mock=None, max_seconds=None, thinking=None):
+    if max_seconds is None:
+        max_seconds = 420 if thinking else 360
     deadline = time.monotonic() + max_seconds
     root = Path(task_dir).resolve()
     version = datetime.now().strftime("%Y%m%d-%H%M%S-%f") + "-" + uuid4().hex[:8]
@@ -43,6 +70,7 @@ def run_agent(task_dir, max_steps=15, *, key=None, model=None, mock=None, max_se
     meta = dict(
         mode="mock" if mock is not None else "real",
         model=model,
+        thinking=bool(thinking),
         version=version,
         status="running",
         **snapshot(),
@@ -61,8 +89,9 @@ def run_agent(task_dir, max_steps=15, *, key=None, model=None, mock=None, max_se
             dict(role="system", content=(ROOT / "agent_rules.md").read_text(encoding="utf8")),
             dict(role="user", content=task),
         ]
-        client = mock if mock is not None else DeepSeek(key, model)
+        client = mock if mock is not None else DeepSeek(key, model, thinking=thinking)
         meta["model"] = client.model
+        meta["thinking"] = bool(getattr(client, "thinking", thinking))
         for previous in sorted(folder.parent.glob("*/run_meta.json"),reverse=True):
             if previous.parent.name >= version:
                 continue
@@ -79,8 +108,12 @@ def run_agent(task_dir, max_steps=15, *, key=None, model=None, mock=None, max_se
             if mock is None:
                 save(folder, registry, messages, identity)
             msg = bounded_chat(client, messages, deadline)
-            messages.append(msg)
-            trace(step=step, assistant=msg.content)
+            messages.append(_normalize_assistant_msg(msg))
+            reasoning = _extract_reasoning(msg)
+            trace_event = dict(step=step, assistant=msg.content)
+            if reasoning:
+                trace_event["reasoning_excerpt"] = str(reasoning)[:600]
+            trace(**trace_event)
             if not msg.tool_calls:
                 messages.append(
                     dict(

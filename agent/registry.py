@@ -463,9 +463,9 @@ class Registry:
             self.stage3_report = report
             if not report["passed"]:
                 self.stage3_failures += 1
-                if self.stage3_failures >= 5:
+                if self.stage3_failures >= 7:
                     self.status = "needs_input"
-                    self.message = "声明式控制规格连续五轮未通过独立五维验证：" + ", ".join(report["reason_codes"])
+                    self.message = "声明式控制规格连续七轮未通过独立五维验证：" + ", ".join(report["reason_codes"])
             return {
                 "round": round_idx,
                 "pack_id": pack["pack_id"],

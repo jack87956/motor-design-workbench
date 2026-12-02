@@ -12,13 +12,17 @@
 以 task.md 确认方向与启动条件。可用 evidence 绑定每项参数的 file、quote；工具指出错读时根据原文纠正一次。物理矛盾应追问。
 # Stage 3/4 无模板声明式控制、性质包起草与物理/PLC 全链路综合流程
 1. **已有冻结性质包时**（任务指定了 `pack_id`，或调用 `list_property_packs` 发现内置包或 `materials/*.json` 中的 `frozen=true` 包已覆盖本任务要求，例如 `pack_dual_motor_seq_v1`、`pack_star_delta_v1` 或用户刚刚人工冻结的 `frozen_pack.json`）：
+   - 若任务 `materials/` 目录中存在自定义冻结包（如 `materials/frozen_pack.json`），生成候选规格前**必须**先通过 `read_file` 读取完整冻结性质包原文（并严格沿用 `list_property_packs` 返回的 `required_state_ids`、`required_counter_ids` 及全部形式化性质条件），避免盲写导致 `response_precondition_unreachable` 或 `unreachable_target`。
    - 按 Schema v1 构造声明式控制规格 JSON 并调用 `verify_control_spec`：
      - 顶层：`schema_version: 1`、`name`、`inputs: [{"id":..., "label":...}]`、`outputs: [...]`、`timers: [{"id":..., "preset_ms":...}]`、可选 `counters: [{"id":..., "preset": 1..32}]`、`states: [{"id":..., "outputs":[...], "active_timers":[...]}]`、`initial_state`、`transitions`。
      - 每条转移：`id`、`from`（状态名、状态数组或 `"*"`）、`to`、`priority`（越小越优先，安全复位/急停/过载优先设为 `0`，反馈故障设为 `1`，正常动作设为 `10`）、可选 `reset_timers` / `inc_counters` / `reset_counters`（同转移禁止对同一计数器既增又复）、`guard`（字段仅限 `all_true`/`all_false`/`any_true`/`any_false`/`rising`/`falling`/`prev_all_true`/`prev_all_false`/`timers_done`/`timers_running`/`timers_idle`/`counters_done`/`counters_not_done`）。
-     - 计数器物理约束：FX2N 计数器 `OUT C* K*` 为上升沿触发，递增同一计数器的转移应保证下一拍不会在未回零状态下连续再次触发（如用边沿输入或状态迁移隔离），避免硬件丢脉冲。
-     - 语义要点：健康信号（如 `POWER`/`SB0`/`FR`/`FR1`/`FR2`）为 `1` 表示健康、`0` 表示断电/按下急停/过载动作。启动转移用 `rising: ["SB1"]`，按已冻结性质中的上一周期健康条件配置 `prev_all_true`。定时器仅在其所在状态的 `active_timers` 中运行，离开后自动清零。若要求 `t_B - t_A >= X ms`，定时器须在 A 发生时或之后进入的状态中启动且 `preset_ms >= X`，用 `timers_done` 门控进入 B。等待反馈的超时停机转移须由超时定时器到期触发，优先级低于正常收到反馈的转移。
+     - 多段顺序定时与计数器防呆：
+       - 每个延时阶段必须使用独立阶段状态（如 `PREHEAT`/`PURGE`/`CLAMP`/`HOLD`/`DEAD_TIME`），仅在进入该阶段状态时将对应定时器加入 `active_timers` 开始计时，严禁在 `IDLE` 或前置状态中提前启动定时器；预热/排空/预压紧/保压等带载延时态必须保持本阶段要求的 `outputs`，仅纯灭弧死区态将 `outputs` 设为 `[]`。
+       - 故障累计闭锁计数器（如 `C_FAULT`）仅允许在明确复位按钮（如 `RST` 上升沿）触发且安全条件满足时用 `reset_counters` 清零，严禁在 `IDLE` 态或普通急停/失电转移中清零。
+       - FX2N 计数器 `OUT C* K*` 为上升沿触发，递增同一计数器的转移应保证下一拍不会在未回零状态下连续再次触发（如用边沿输入或状态迁移隔离），避免硬件丢脉冲。
+     - 语义要点：健康信号（如 `POWER`/`SB0`/`FR`/`FR1`/`FR2`/`STOP_OK`）为 `1` 表示健康、`0` 表示断电/按下急停/过载动作。启动转移用 `rising: ["SB1"]`，按已冻结性质中的上一周期健康条件配置 `prev_all_true`。定时器仅在其所在状态的 `active_timers` 中运行，离开后自动清零。若要求 `t_B - t_A >= X ms`，定时器须在 A 发生时或之后进入的状态中启动且 `preset_ms >= X`，用 `timers_done` 门控进入 B。等待反馈的超时停机转移须由超时定时器到期触发，优先级低于正常收到反馈的转移。
      - `any_false:["A","B"]` 表示任一为 0，`all_false:["A","B"]` 表示同时全部为 0。例如“POWER=0 或 SB0=0 或（FR1=0 且 FR2=0）全停”用两条转移表达。待机状态和切换死区应按冻结性质与用户要求分别定义，启动转移的来源状态遵循其中的待机条件。
-   - 若未通过，仅根据返回的失败原因码与反例轨迹修改候选控制规格并重新调用 `verify_control_spec`（最多 5 次）。冻结包有误时请用户重新审核。
+   - 若未通过，仅根据返回的失败原因码、`property_spec`、`repair_hint` 与反例轨迹修改候选控制规格并重新调用 `verify_control_spec`（最多 7 次）。冻结包确有逻辑矛盾时请用户人工解锁重新审核。
    - 验证通过后调用 `export_control_spec`。工具根据已审核的设备类型综合工程模型、主回路和控制回路图，导出清单与经离线等价校验的 FX2N 指令表。
 2. **尚无匹配冻结性质包的新需求**：
    - 先调用 `list_property_packs` 确认确无匹配已冻结性质包；若确认尚无，则调用 `propose_property_pack_draft` 提交性质包草案（系统强制 `frozen=false`）等待人工审核冻结。
@@ -31,15 +35,18 @@
       - 将工具返回的 `braking_config` 写入性质包的 `braking` 字段（`mode`、`principle`、`resistor`、`resistor_ohm_ref`、`basis`）：单向无电阻（`KM1`/`KM2`）、单向串电阻（`KM1`/`KM2`+`R`）、双向无电阻（`KMF`/`KMR`）、双向串电阻（`KMF`/`KMR`/`KM3`+公共电阻 `R`，正常运行时闭合 `KM3` 短接电阻，制动时释放 `KM3` 串入电阻）。
       - 反接制动控制逻辑安全要点：正反/运制接触器严禁同吸且切换经 `>= 300 ms` 灭弧死区；速度原则下仅运行中且 `KS=1`（或对应方向 `KS_FWD`/`KS_REV=1`）按停机才切入制动，零速归零立即切除并配超时保护定时器 `T_BRAKE_MAX` 防触点粘连；急停/失电/过载须立即全停。双向反接制动中，所有退出接触器吸合态的路径（低速停机、零速或超时切除制动、有输出时的急停/过载复位）均应汇入同一个公共灭弧死区态 `STOP_DEAD`（运行 `T_DEAD >= 300 ms`，到期后返回 `IDLE`），统一保证任意正反切换均满足灭弧死区而不产生状态冗余。若 `list_property_packs` 返回 `required_state_ids`，候选规格须使用其中要求的状态名（如 `IDLE`）。
    - 起草 `properties` 时须遵守形式化语义与非空真规范：
-     - 至少包含 `safety`（如健康保护 `{"implies":[{"or":[{"not":{"input":"POWER"}},{"not":{"input":"SB0"}}]},{"all_outputs_off":true}]}` 与互斥 `{"not_both":[{"output":"KM1"},{"output":"KM2"}]}`）及 `reachability`/`response`/`timing`；
+     - 至少包含 `safety` 与 `reachability`/`response`/`timing`：
+       - **常规全停安全保护**：无独立维持支路时使用 `{"implies":[{"or":[{"not":{"input":"POWER"}},{"not":{"input":"SB0"}}]},{"all_outputs_off":true}]}` 及互斥 `{"not_both":[{"output":"KM1"},{"output":"KM2"}]}`；
+       - **局部硬切与独立负载防呆**：若任务明确某输出（如 `cutoff_inputs: []` 的声光报警器 `HA1`、独立照明/指示支路）需要独立保持或急停后点亮、不受急停/停止按钮硬切影响，**严禁**在 `safety` 性质中使用 `{"all_outputs_off": true}` 做全局断电断言（`kind: "initial"` 上电初态除外）！必须精准使用 `{"not": {"output": "<受切信号>"}}`（多个受切输出用 `{"and": [{"not": {"output": "YV1"}}, {"not": {"output": "YV2"}}]}`）逐一指定被切断的常规输出，将独立负载豁免在外（注意：谓词中无 `output_off` 操作符，一律写 `{"not": {"output": "..."}}`）。同时，“仅在动作进行中异常（如工件脱落）才触发报警”须写成限定运行态 `when` 的 `response` 性质，不得写成全局 `safety` 不变量以免与待机无工件时无输出冲突。
      - “上电初始无输出”用 `{"kind":"initial","expr":{"all_outputs_off":true}}` 并填写唯一 ID。`safety` 检查全部有效扫描，使用 `check_initial` 时还检查初态。互斥输出分别写可达性，不能要求它们同时开启。
      - 同一扫描持续满足的输入/输出条件可用 `safety` 逐边检查。只由当前输入触发的 `response` 使用 `"when":{"const":true}`。除具体要求有前置状态外，避免加入任意前拍条件。
      - `response` 性质中 `when` 在节点上检查上一周期。请用 `prev_input`/`output`/`all_outputs_off`，把本周期输入写入 `trigger`。期望开启输出时，`trigger` 同时写明该输出适用的本拍健康输入。电机通常包括 `POWER`/`SB0` 和对应的 `FR*`，离散负载按实际支路配置。
      - `timing` 性质精确字段：`min_delay_between` 须配 `from_event`、`to_event`、`min_ms`（及可选 `reset_on`）；`max_timeout_to` 须配 `from_event`、`while_assumptions`、`must_reach`、`max_ms`（及可选 `min_ms`）；
+       - **顺序停机/排空/保压延时防呆**：若 `min_delay_between` 约束正常顺序关闭间隔（如 `from_event: {"falling_output":"KM2"}` 到 `to_event: {"falling_output":"KM1"}`，或 `falling_output(YV2) → falling_output(YV1)`），但急停/失电/过载/异常脱落时必须同拍全断，则**必须**在 `reset_on` 中写明急停/失电/过载/异常中止条件（如 `{"or":[{"not":{"input":"POWER"}},{"not":{"input":"SB0"}},{"not":{"input":"FR1"}},{"not":{"input":"FR2"}}]}`），使紧急全停边被正确豁免而不误报 `0 ms` 违规。
      - 电机 `required_inputs` 须包含急停/停止信号（如 `SB0`）。其他系统声明实际接口与适用的停止条件。
      - 严禁写恒真 `safety`（如 `{"const":true}`）或永假 `reachability`；`environment_assumptions` 不得写恒真表达式（如 `{"const":true}`），无真实输入约束时设为 `[]`；
      - `trigger` 在转移边上求值，其中 `output`/`all_outputs_off`/`state_is` 表示转移后的结果，禁止写入 `trigger`（前置输出写在 `when`，目标输出写在 `must_reach`）；
-     - 单拍立即动作请设 `max_steps: 1`；若 `max_steps > 1` 必须提供 `hold_assumptions`，且期望最终开启输出时其中须保持 `POWER`/`SB0` 等健康输入；
+     - 单拍立即动作请设 `max_steps: 1`；若 `max_steps > 1` 必须提供 `hold_assumptions`，且期望最终开启输出时其中须保持 `POWER`/`SB0`/`FR*`/必需到位信号等全部健康前提，并排除会中途打断该阶段运行的正常停机按钮（如 `{"not":{"input":"SB2"}}`）；
      - 对“延时后必须完成切换”同时起草最短延时约束和带健康保持条件的功能响应。单独的目标可达性只检查存在一条到达路径。若启动仅允许在待机时发生，在 `when` 明确引用对应待机状态，避免把同样无输出的切换死区算入待机。
      - 按键上升沿启动类性质（`trigger` 含 `rising_input` 且 `must_reach` 开启输出）的 `when` 必须写明 `prev_input` 健康前提（如 `{"prev_input":"POWER"}`、`{"prev_input":"SB0"}`），否则冷启动首拍会与防自启规则冲突；
      - 所有 `expr`/`target`/`when`/`trigger`/`must_reach`/`from_event`/`to_event`/`while_assumptions` 中的信号只能引用已声明在 `required_inputs`/`required_outputs` 的信号。

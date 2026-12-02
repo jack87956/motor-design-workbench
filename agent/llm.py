@@ -1,3 +1,4 @@
+import copy
 import json
 import os
 import time
@@ -28,37 +29,47 @@ class LLMError(RuntimeError):
 
 
 class DeepSeek:
-    def __init__(self, key=None, model=None):
+    def __init__(self, key=None, model=None, *, thinking=None, request_timeout=None):
         self.model = model or setting("LLM_MODEL") or DEFAULTS["model"]
         base_url = setting("LLM_BASE_URL") or DEFAULTS["base_url"]
+        is_deepseek_default = base_url.rstrip("/") == DEFAULTS["base_url"]
         key = key or setting("LLM_API_KEY") or setting("DEEPSEEK_API_KEY")
-        if not key and base_url.rstrip("/") == DEFAULTS["base_url"]:
+        if not key and is_deepseek_default:
             key = load_key()
         if not key:
             raise ValueError("请在侧栏输入 DeepSeek API Key 或配置 LLM_API_KEY")
         configured = setting("LLM_EXTRA_BODY")
-        self.extra_body = json.loads(configured) if configured else (
-            DEFAULTS["extra_body"] if base_url.rstrip("/") == DEFAULTS["base_url"] else {}
+        self.extra_body = copy.deepcopy(
+            json.loads(configured) if configured else (DEFAULTS["extra_body"] if is_deepseek_default else {})
         )
         if not isinstance(self.extra_body, dict):
             raise ValueError("LLM_EXTRA_BODY 需为 JSON 对象")
+        self.thinking = bool(thinking) if thinking is not None else (
+            isinstance(self.extra_body.get("thinking"), dict)
+            and self.extra_body["thinking"].get("type") == "enabled"
+        )
+        if thinking is True:
+            self.extra_body["thinking"] = {"type": "enabled"}
+        elif thinking is False and (is_deepseek_default or "thinking" in self.extra_body):
+            self.extra_body["thinking"] = {"type": "disabled"}
+        self.request_timeout = float(request_timeout) if request_timeout is not None else 90.0
         self.client = OpenAI(
             api_key=key,
             base_url=base_url,
-            timeout=45,
+            timeout=self.request_timeout,
             max_retries=0,
         )
 
     def chat(self, messages, deadline=None):
         for attempt in range(4):
-            remaining = 45 if deadline is None else deadline - time.monotonic()
+            remaining = self.request_timeout if deadline is None else deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError("达到请求时间预算")
             try:
                 answer = self.client.chat.completions.create(
                     model=self.model,
                     messages=messages,
-                    timeout=min(45,remaining),
+                    timeout=min(self.request_timeout, remaining),
                     tools=schemas(),
                     extra_body=self.extra_body,
                 )

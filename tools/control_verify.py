@@ -398,6 +398,19 @@ def _check_response(graph, prop):
     )
 
 
+def _expr_has_post_state_ops(expr):
+    """判断谓词是否依赖转移后状态/输出（如 state_is、output、all_outputs_off）。"""
+    if isinstance(expr, dict) and len(expr) == 1:
+        op, val = next(iter(expr.items()))
+        if op in ("state_is", "output", "all_outputs_off", "rising_output", "falling_output", "prev_output"):
+            return True
+        if op == "not":
+            return _expr_has_post_state_ops(val)
+        if op in ("and", "or", "implies", "not_both", "at_most_one") and isinstance(val, list):
+            return any(_expr_has_post_state_ops(sub) for sub in val)
+    return False
+
+
 def _check_timing_min_delay(graph, prop):
     """
     第二层时间约束验证：Fresh-Timer Dijkstra 最短物理时间下界证明。
@@ -410,6 +423,9 @@ def _check_timing_min_delay(graph, prop):
     to_event = prop["to_event"]
     min_ms = float(prop["min_ms"])
     reset_on = prop.get("reset_on")
+    # 纯输入中止条件（如急停/失电/过载）优先豁免本拍，避免急停同拍断电被误判为正常顺序停机 0 ms 违规；
+    # 依赖转移后状态/输出的 reset_on（如 not state_is(WAIT_1)）则在 to_event 之后判定，确保到达目标态不被提前截断。
+    reset_is_input_abort = reset_on is not None and not _expr_has_post_state_ops(reset_on)
     require_pair = prop.get("require_reachable_pair", True)
 
     # 收集所有可达的 from_event 边作为 Dijkstra 源点
@@ -421,20 +437,22 @@ def _check_timing_min_delay(graph, prop):
         for dst, info in graph["edges"][src]:
             kw = _edge_eval_kwargs(norm, src, dst, info)
             if eval_expr(from_event, **kw):
-                # 如果同一扫描周期内 from_event 与 to_event 同时发生 -> 0 ms 违规！
-                if eval_expr(to_event, **kw) and min_ms > 0:
-                    trace = reconstruct_trace(graph, src, final_edge=(src, dst, info))
-                    return dict(
-                        id=prop["id"],
-                        kind="timing",
-                        passed=False,
-                        reason_code="timing_min_delay_violated",
-                        observed_min_ms=0.0,
-                        required_min_ms=min_ms,
-                        message=f"时间约束 {prop['id']} 失败：起止事件在同一扫描周期发生（最小间隔 0 ms < {min_ms:g} ms）",
-                        counterexample=trace,
-                    )
-                starts.append((src, dst, info))
+                # 若纯输入中止条件在本拍成立（如急停/故障同拍全断），豁免本拍，不作为正常延时起点或 0 ms 违规
+                if not (reset_is_input_abort and eval_expr(reset_on, **kw)):
+                    # 如果同一扫描周期内 from_event 与 to_event 同时发生 -> 0 ms 违规！
+                    if eval_expr(to_event, **kw) and min_ms > 0:
+                        trace = reconstruct_trace(graph, src, final_edge=(src, dst, info))
+                        return dict(
+                            id=prop["id"],
+                            kind="timing",
+                            passed=False,
+                            reason_code="timing_min_delay_violated",
+                            observed_min_ms=0.0,
+                            required_min_ms=min_ms,
+                            message=f"时间约束 {prop['id']} 失败：起止事件在同一扫描周期发生（最小间隔 0 ms < {min_ms:g} ms）",
+                            counterexample=trace,
+                        )
+                    starts.append((src, dst, info))
             if dst not in seen_nodes:
                 seen_nodes.add(dst)
                 q.append(dst)
@@ -475,6 +493,10 @@ def _check_timing_min_delay(graph, prop):
         u, fresh = ext
         for v, info in graph["edges"][u]:
             kw = _edge_eval_kwargs(norm, u, v, info)
+            # 纯输入中止条件（急停/故障等）先于 to_event 豁免退出本计时窗口
+            if reset_is_input_abort and eval_expr(reset_on, **kw):
+                continue
+
             # 计算本边保证经过的最小物理时间增量
             dt = max((norm["timers"][tid]["preset_ms"] for tid in info["expired"] if tid in fresh), default=0.0)
             nd = d + dt
@@ -521,7 +543,8 @@ def _check_timing_min_delay(graph, prop):
                     )
                 continue
 
-            if reset_on is not None and eval_expr(reset_on, **kw):
+            # 含转移后状态/输出判定的 reset_on（如 not state_is(WAIT_1)）在未命中 to_event 时中止传播
+            if not reset_is_input_abort and reset_on is not None and eval_expr(reset_on, **kw):
                 continue
 
             v_tmap = timer_dict(norm, v[2])

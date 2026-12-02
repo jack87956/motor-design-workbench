@@ -29,7 +29,7 @@ py -3.13 -m venv .venv
 
 公网在线演示地址：https://motor-design-workbench-huu3qfspwuhegfr2dtedft.streamlit.app/ （公开仓库：https://github.com/jack87956/motor-design-workbench ）。
 
-包含 `.streamlit/public-demo` 的发布分支启用访客模式。在 Streamlit Community Cloud 选择该分支，入口填 `app.py`，Python 选 3.12，Secrets 留空。访客可以直接浏览 11 个只读示例，并在 `task_06` 至 `task_11` 操作数字孪生。访客任务和回收站跟随浏览器会话，离开前可下载成果。
+包含 `.streamlit/public-demo` 的发布分支启用访客模式。在 Streamlit Community Cloud 选择该分支，入口填 `app.py`，Python 选 3.12，Secrets 留空。访客可以直接浏览 11 个只读示例，并在 `task_06` 至 `task_11` 操作数字孪生。访客新建的个人任务、历史版本与回收站默认通过当前浏览器 IndexedDB 增量自动同步（单浏览器上限 50 MB，刷新或重开页面自动恢复，无痕窗口天然隔离为空，可在「🗂️ 项目管理与回收站」一键清空本机缓存）；各任务输入框右侧提供按任务独立记忆的「🧠 深度思考」推理开关。
 
 在线生成使用访客在侧栏输入的 DeepSeek API Key。默认仅在当前会话使用。勾选「在当前浏览器记住 API Key」后，浏览器保存加密记录，下次在同一浏览器配置打开时自动回填。取消勾选会删除保存的记录，点击「清除本机保存的 Key」还会清空当前会话的输入框。
 

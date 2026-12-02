@@ -3,8 +3,46 @@ import copy
 import difflib
 import json
 from pathlib import Path
-from .control_spec import canonical_hash
+from .control_spec import COUNTER_PREDICATES, canonical_hash, counter_reference
 from .control_verify import verify_spec
+
+
+_REPAIR_HINTS = {
+    "safety_violation": "检查反例最后一步转移的优先级（安全/硬切转移 priority 应设 0 压过正常动作）及目标态 outputs；若含独立负载（如报警器），确认仅切断受控输出而非误关独立支路。",
+    "unreachable_target": "查看 property_spec.target 所需输出、状态名（state_is）或计数器（counter_*），确认存在合法输入路径到达该目标，且状态名/计数器名与冻结性质包完全一致。",
+    "response_precondition_unreachable": "查看 property_spec.when：候选规格从未到达满足 when 的状态（常见原因：state_is 状态名或 counter_* 计数器名与冻结包不一致，或前置转移被更高优先级/缺失分支阻断）。",
+    "response_trigger_unmatched": "检查 when 节点上是否存在满足 property_spec.trigger 的出边（注意 rising/prev_input 与环境假设约束）。",
+    "response_violation": "对照 counterexample 与 property_spec（when/trigger/hold_assumptions/must_reach/max_steps），确认触发边优先级、多步推进时的定时器到期转移以及 hold_assumptions 下不存在中途被无关条件打断的分支。",
+    "timing_min_delay_violated": "检查 property_spec（from_event/to_event/reset_on/min_ms）：定时器必须在 from_event 发生时或之后进入的独立阶段状态中才写入 active_timers（不可在 IDLE 提前启动），preset_ms >= min_ms，且进入 to_event 的转移必须用 timers_done 门控。",
+    "timing_timeout_violated": "检查超时定时器 preset_ms 是否落在 [min_ms, max_ms] 内，且在 while_assumptions 保持时必然触发超时转移。",
+    "timing_source_unreachable": "检查 property_spec.from_event 对应的起振/起始转移是否可达。",
+    "timing_target_unreachable": "检查从 from_event 离开后，在未触发 reset_on 的正常路径上是否能通过定时器到期到达 property_spec.to_event。",
+}
+
+
+def _collect_pack_ids(pack):
+    states, counters = set(), set()
+
+    def walk(obj):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if k == "state_is" and isinstance(v, str):
+                    states.add(v)
+                elif k in COUNTER_PREDICATES:
+                    try:
+                        counters.add(counter_reference(k, v))
+                    except ValueError:
+                        pass
+                else:
+                    walk(v)
+        elif isinstance(obj, list):
+            for item in obj:
+                walk(item)
+
+    if isinstance(pack, dict):
+        walk(pack.get("properties", []))
+        walk(pack.get("environment_assumptions", []))
+    return sorted(states), sorted(counters)
 
 
 def _json_diff(prev_obj, curr_obj):
@@ -16,9 +54,28 @@ def _json_diff(prev_obj, curr_obj):
 
 
 def _feedback_payload(report, pack=None):
-    """提取发回给模型用于反例修复的精简结构化反馈（不暴露修改性质的权限）。"""
+    """提取发回给模型用于反例修复的完整结构化反馈（不暴露修改性质的权限）。"""
     prop_defs = {p["id"]: p for p in (pack or {}).get("properties", []) if isinstance(p, dict) and p.get("id")}
-    spec_keys = ("description", "when", "trigger", "must_reach", "expr", "from_event", "to_event", "min_ms", "max_ms")
+    spec_keys = (
+        "description",
+        "subtype",
+        "check_initial",
+        "allow_initial",
+        "target",
+        "input_condition",
+        "when",
+        "trigger",
+        "hold_assumptions",
+        "must_reach",
+        "max_steps",
+        "expr",
+        "from_event",
+        "to_event",
+        "reset_on",
+        "while_assumptions",
+        "min_ms",
+        "max_ms",
+    )
     failed_props = []
     for r in report.get("property_results", []):
         if r["passed"]:
@@ -30,6 +87,9 @@ def _feedback_payload(report, pack=None):
             message=r["message"],
             counterexample=(r.get("counterexample") or [])[:12],
         )
+        hint = _REPAIR_HINTS.get(r["reason_code"])
+        if hint:
+            item["repair_hint"] = hint
         pdef = prop_defs.get(r["id"])
         if pdef:
             item["property_spec"] = {k: pdef[k] for k in spec_keys if k in pdef}
@@ -39,7 +99,8 @@ def _feedback_payload(report, pack=None):
         for r in report.get("requirement_coverage", [])
         if r["status"] != "pass"
     ]
-    return dict(
+    req_states, req_counters = _collect_pack_ids(pack)
+    payload = dict(
         passed=report["passed"],
         reason_codes=report.get("reason_codes", []),
         schema_errors=report.get("schema_errors", []),
@@ -47,6 +108,11 @@ def _feedback_payload(report, pack=None):
         failed_properties=failed_props,
         failed_requirements=failed_reqs,
     )
+    if req_states:
+        payload["required_state_ids"] = req_states
+    if req_counters:
+        payload["required_counter_ids"] = req_counters
+    return payload
 
 
 def run_repair_loop(requirement_text, frozen_property_pack, proposer, *, max_rounds=4, audit_path=None):

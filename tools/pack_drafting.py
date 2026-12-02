@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from .braking_calc import braking_pack_errors
-from .control_hardware import check_hardware_evidence, hardware_errors
+from .control_hardware import check_hardware_evidence, hardware_errors, hardware_properties
 from .control_spec import COUNTER_PREDICATES, canonical_hash, counter_reference, eval_expr
 from .motor_sizing import check_motor_evidence, motor_pack_errors
 
@@ -238,10 +238,73 @@ def _collect_state_refs_local(expr, out):
             _collect_state_refs_local(item, out)
 
 
+def _collect_counter_refs_local(expr, out):
+    if isinstance(expr, dict):
+        for k, val in expr.items():
+            if k in COUNTER_PREDICATES:
+                try:
+                    out.add(counter_reference(k, val))
+                except ValueError:
+                    pass
+            else:
+                _collect_counter_refs_local(val, out)
+    elif isinstance(expr, list):
+        for item in expr:
+            _collect_counter_refs_local(item, out)
+
+
+def _collect_falling_outputs(expr):
+    found = set()
+    if isinstance(expr, dict):
+        if "falling_output" in expr and isinstance(expr["falling_output"], str):
+            found.add(expr["falling_output"])
+        for val in expr.values():
+            found |= _collect_falling_outputs(val)
+    elif isinstance(expr, list):
+        for item in expr:
+            found |= _collect_falling_outputs(item)
+    return found
+
+
+def _collect_input_constraints(expr, op_name="input", negated=False):
+    """提取纯合取中显式要求的输入真假集合 (must_true, must_false)。"""
+    if not isinstance(expr, dict) or len(expr) != 1:
+        return set(), set()
+    op, val = next(iter(expr.items()))
+    if op == op_name and isinstance(val, str):
+        return (set(), {val}) if negated else ({val}, set())
+    if op == "rising_input" and op_name == "input" and isinstance(val, str) and not negated:
+        return {val}, set()
+    if op == "falling_input" and op_name == "input" and isinstance(val, str) and not negated:
+        return set(), {val}
+    if op == "not":
+        return _collect_input_constraints(val, op_name=op_name, negated=not negated)
+    if op == "and" and not negated and isinstance(val, list):
+        t_all, f_all = set(), set()
+        for item in val:
+            t_sub, f_sub = _collect_input_constraints(item, op_name=op_name, negated=False)
+            t_all |= t_sub
+            f_all |= f_sub
+        return t_all, f_all
+    return set(), set()
+
+
+def _is_pure_current_io_expr(expr):
+    """判断谓词是否仅依赖当前输入与当前输出（不含时序边沿、上一拍、状态名、定时器或计数器）。"""
+    forbidden = {
+        "prev_input", "rising_input", "falling_input",
+        "prev_output", "rising_output", "falling_output",
+        "state_is", "timer_done", "timer_running", "timer_idle",
+    } | COUNTER_PREDICATES
+    return _find_op(expr, forbidden) is None
+
+
 def analyze_pack_draft_risks(pack):
     """生成供人工审核参考的语义风险提示清单（不替代人工冻结）。"""
     risks = []
     props = pack.get("properties") or []
+    decl_in = set(pack.get("required_inputs") or [])
+    overload_sigs = sorted(x for x in decl_in if x.upper().startswith(("FR", "OL")))
     mutex_pairs = _extract_mutex_output_pairs(props)
     min_delays = [
         p for p in props if isinstance(p, dict) and p.get("kind") == "timing" and p.get("subtype") == "min_delay_between"
@@ -265,6 +328,27 @@ def analyze_pack_draft_risks(pack):
     non_idle = sorted(s for s in state_refs if s != "IDLE")
     if non_idle:
         risks.append(f"草案通过 state_is 固定了非 IDLE 状态名 {non_idle}，人工冻结前请确认状态命名合理且与预期一致。")
+
+    counter_refs = set()
+    _collect_counter_refs_local(props, counter_refs)
+    if counter_refs:
+        risks.append(f"草案引用了有界计数器 {sorted(counter_refs)}，冻结后候选规格须沿用相同计数器 ID 且仅在明确复位转移中清零。")
+
+    if overload_sigs:
+        for prop in props:
+            if (
+                isinstance(prop, dict)
+                and prop.get("kind") == "response"
+                and int(prop.get("max_steps", 1)) > 1
+                and prop.get("hold_assumptions") is not None
+                and _mentions_output_on(prop.get("must_reach"))
+            ):
+                hold_pos = _collect_positive_inputs(prop["hold_assumptions"])
+                missing_ov = [s for s in overload_sigs if s not in hold_pos]
+                if missing_ov:
+                    risks.append(
+                        f"响应性质 {prop.get('id')}（max_steps > 1）的 hold_assumptions 未显式保持过载信号 {missing_ov}，若运行中允许过载全停可能导致验证反例，请人工复核。"
+                    )
     return risks
 
 
@@ -329,6 +413,180 @@ def _check_semantic_consistency(pack, decl_in, decl_out, legacy_health, errors):
                         f"但 environment_assumptions 允许 {b1} 与 {b2} 同拍为真且 trigger 未互相排除"
                         "（请改用 at_most_one 约束按键互斥或在 trigger 中排除对向按键）"
                     )
+
+    # 3. 24 V DC 局部硬切防呆：若存在 cutoff_inputs=[] 的独立负载（如声光报警器/独立指示灯），
+    #    严禁在 safety 性质中对受切停止信号使用 all_outputs_off 误杀独立负载
+    hardware = pack.get("hardware")
+    if isinstance(hardware, dict) and isinstance(hardware.get("outputs"), list):
+        indep_outs = [
+            row["signal"]
+            for row in hardware["outputs"]
+            if isinstance(row, dict) and not row.get("cutoff_inputs") and isinstance(row.get("signal"), str)
+        ]
+        cutoff_sigs = sorted({
+            sig
+            for row in hardware["outputs"]
+            if isinstance(row, dict)
+            for sig in (row.get("cutoff_inputs") or [])
+            if isinstance(sig, str)
+        })
+        if indep_outs and cutoff_sigs:
+            for prop in props:
+                if prop.get("kind") != "safety" or "expr" not in prop:
+                    continue
+                if not _find_op(prop["expr"], {"all_outputs_off"}):
+                    continue
+                if not _is_pure_current_io_expr(prop["expr"]):
+                    continue
+                blocked = []
+                for ci in cutoff_sigs:
+                    ins = tuple(sorted(decl_in - {ci}))
+                    for indep in indep_outs:
+                        try:
+                            if not _dry_run_expr(prop["expr"], ins, tuple(sorted(decl_in)), (indep,), (indep,)):
+                                blocked.append((ci, indep))
+                        except Exception:
+                            continue
+                if blocked:
+                    ci0, ind0 = blocked[0]
+                    errors.append(
+                        f"properties[{prop.get('id')}]: 硬件配置中独立负载 {ind0}（cutoff_inputs=[]）不受 {ci0} 硬件切断，"
+                        '严禁在 safety 性质中使用 {"all_outputs_off": true} 做全局断电断言（initial 初始态除外），'
+                        '请改用 {"not": {"output": "<受切信号>"}}（多路用 and 组合）逐一指定被切断的常规输出以豁免独立支路'
+                    )
+
+    # 4. 顺序停机/排空/保压延时防呆：falling_output(A) -> falling_output(B) 若遇急停/故障必须同拍全断，
+    #    必须通过 reset_on 豁免急停/故障中止边，否则验证器必然报 0 ms timing_min_delay_violated
+    all_safety = [p for p in props if p.get("kind") == "safety" and "expr" in p]
+    if isinstance(hardware, dict):
+        all_safety = all_safety + hardware_properties(hardware)
+    pure_safety = [p for p in all_safety if _is_pure_current_io_expr(p["expr"])]
+
+    if pure_safety and decl_in and len(decl_out) >= 2:
+        for prop in props:
+            if prop.get("kind") != "timing" or prop.get("subtype") != "min_delay_between":
+                continue
+            from_falls = _collect_falling_outputs(prop.get("from_event"))
+            to_falls = _collect_falling_outputs(prop.get("to_event"))
+            if not from_falls or not to_falls or (from_falls & to_falls):
+                continue
+            pair_a = sorted(from_falls)[0]
+            pair_b = sorted(to_falls)[0]
+            reset_expr = prop.get("reset_on")
+            reset_is_input_abort = (
+                reset_expr is not None
+                and _find_op(reset_expr, {"state_is", "output", "all_outputs_off", "rising_output", "falling_output", "prev_output"}) is None
+            )
+            prev_in_all = tuple(sorted(decl_in))
+            unexempt_faults = []
+            for f_sig in sorted(decl_in):
+                fault_ins = tuple(sorted(decl_in - {f_sig}))
+                try:
+                    # 判定 f_sig=0 是否由 safety 强制同时切断 pair_a 与 pair_b
+                    forbids_a = any(not _dry_run_expr(sp["expr"], fault_ins, prev_in_all, (pair_a,), (pair_a, pair_b)) for sp in pure_safety)
+                    forbids_b = any(not _dry_run_expr(sp["expr"], fault_ins, prev_in_all, (pair_b,), (pair_a, pair_b)) for sp in pure_safety)
+                    if not (forbids_a and forbids_b):
+                        continue
+                    same_scan_hit = (
+                        _dry_run_expr(prop["from_event"], fault_ins, prev_in_all, (), (pair_a, pair_b))
+                        and _dry_run_expr(prop["to_event"], fault_ins, prev_in_all, (), (pair_a, pair_b))
+                    )
+                    wait_abort_hit = _dry_run_expr(prop["to_event"], fault_ins, prev_in_all, (), (pair_b,))
+                    if not (same_scan_hit or wait_abort_hit):
+                        continue
+                    exempt_same = (
+                        reset_is_input_abort
+                        and _dry_run_expr(reset_expr, fault_ins, prev_in_all, (), (pair_a, pair_b))
+                    )
+                    exempt_wait = (
+                        reset_is_input_abort
+                        and _dry_run_expr(reset_expr, fault_ins, prev_in_all, (), (pair_b,))
+                    )
+                    if (same_scan_hit and not exempt_same) or (wait_abort_hit and not exempt_wait):
+                        unexempt_faults.append(f_sig)
+                except Exception:
+                    continue
+            if unexempt_faults:
+                errors.append(
+                    f"properties[{prop.get('id')}]: 顺序停机/排空/保压延时 falling_output({pair_a}) → falling_output({pair_b}) "
+                    f"未对急停/故障信号 {unexempt_faults}=0 设置纯输入 reset_on 豁免，急停或故障同拍全断必然触发 0 ms 违规（timing_min_delay_violated），"
+                    f"请在 reset_on 中使用纯输入断开条件（勿写 all_outputs_off）豁免 {unexempt_faults}"
+                )
+
+    # 5. 单拍 response 与纯当前输入输出 safety 的直接可满足性冲突检测
+    if pure_safety and len(decl_out) <= 6:
+        all_out_subsets = _sample_subsets(sorted(decl_out), max_count=64)
+        for prop in props:
+            if prop.get("kind") != "response" or int(prop.get("max_steps", 1)) != 1:
+                continue
+            trig = prop.get("trigger")
+            must = prop.get("must_reach")
+            when = prop.get("when")
+            if trig is None or must is None or when is None:
+                continue
+            if not _is_pure_current_io_expr(must):
+                continue
+            if _find_op(trig, COUNTER_PREDICATES | _TIMER_OPS | {"state_is"}):
+                continue
+            req_t, req_f = _collect_input_constraints(trig, op_name="input")
+            prev_t, prev_f = _collect_input_constraints(when, op_name="prev_input")
+            if req_t & req_f:
+                continue
+            # 构造几个贴合 trigger 的输入样本：仅满足 req_t（其余未约束输入置 0）、以及除 req_f 外全置 1
+            rising_sigs = set()
+            if _find_op(trig, {"rising_input"}):
+                def _grab_rising(e):
+                    if isinstance(e, dict):
+                        if "rising_input" in e and isinstance(e["rising_input"], str):
+                            rising_sigs.add(e["rising_input"])
+                        for v in e.values():
+                            _grab_rising(v)
+                    elif isinstance(e, list):
+                        for v in e:
+                            _grab_rising(v)
+                _grab_rising(trig)
+            prev_base = sorted((prev_t | (decl_in - prev_f - rising_sigs)) - prev_f - rising_sigs)
+            cand_inputs = [
+                tuple(sorted(req_t)),
+                tuple(sorted(decl_in - req_f)),
+            ]
+            # 对每个未在 trigger 中约束的过载/健康输入额外测试单个断开场景
+            for sig in sorted(decl_in - req_t - req_f):
+                cand_inputs.append(tuple(sorted((decl_in - req_f) - {sig})))
+            seen_in = set()
+            for ins in cand_inputs:
+                if ins in seen_in:
+                    continue
+                seen_in.add(ins)
+                try:
+                    if not all(_dry_run_expr(e["expr"], ins, prev_base, (), ()) for e in envs if _is_pure_current_io_expr(e["expr"])):
+                        continue
+                    if not _dry_run_expr(trig, ins, prev_base, (), ()):
+                        continue
+                    # 检验是否存在任一输出组合同时满足 must_reach 与所有纯当前 I/O 安全不变量
+                    any_valid_out = False
+                    blocking_safe = None
+                    for outs in all_out_subsets:
+                        if not _dry_run_expr(must, ins, prev_base, outs, ()):
+                            continue
+                        failed_s = next(
+                            (sp["id"] for sp in pure_safety if not _dry_run_expr(sp["expr"], ins, prev_base, outs, ())),
+                            None,
+                        )
+                        if failed_s is None:
+                            any_valid_out = True
+                            break
+                        blocking_safe = failed_s
+                    if not any_valid_out and blocking_safe is not None:
+                        off_sigs = sorted(decl_in - set(ins))
+                        errors.append(
+                            f"properties[{prop.get('id')}] 与安全性质 properties[{blocking_safe}] 存在直接可满足性冲突："
+                            f"当输入 {list(ins)} 为 1（断开 {off_sigs}）触发该响应时，没有任何输出组合能同时满足 must_reach 与安全不变量"
+                            "（请检查 trigger 是否漏写健康/过载前提，或 safety 是否误用 all_outputs_off 冲突了独立负载）"
+                        )
+                        break
+                except Exception:
+                    continue
 
 
 def validate_property_pack_structure(pack, *, require_frozen=False):
@@ -536,6 +794,23 @@ def validate_property_pack_structure(pack, *, require_frozen=False):
                 if "reset_on" in prop and prop["reset_on"] is not None:
                     _check_expr_symbols(prop["reset_on"], decl_in, decl_out, f"{pid}.reset_on", errors)
                     _dry_run_expr(prop["reset_on"], req_in, req_in, req_out, req_out)
+                    if not _find_op(prop["reset_on"], COUNTER_PREDICATES | _TIMER_OPS | {"state_is"}):
+                        reset_in_samples = list(in_samples)
+                        if tuple(req_in) not in reset_in_samples:
+                            reset_in_samples.append(tuple(req_in))
+                        reset_out_samples = [(), tuple(req_out)] + list(out_samples[:8])
+                        try:
+                            reset_always_true = all(
+                                _dry_run_expr(prop["reset_on"], ins, req_in, outs, req_out)
+                                for ins in reset_in_samples
+                                for outs in reset_out_samples
+                            )
+                        except Exception:
+                            reset_always_true = False
+                        if reset_always_true:
+                            errors.append(
+                                f"properties[{pid}].reset_on: 中止条件恒为 True（无效空洞豁免），请改为真实急停/故障/停机条件"
+                            )
                 ms_key = "min_ms" if sub == "min_delay_between" else "max_ms"
                 ms_val = prop.get(ms_key)
                 if not isinstance(ms_val, int) or isinstance(ms_val, bool) or ms_val <= 0:

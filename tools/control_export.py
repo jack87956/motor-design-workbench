@@ -10,7 +10,7 @@ from xml.etree import ElementTree as ET
 
 from .braking_calc import evaluate_plug_braking
 from .control_diagram import draw_state_machine
-from .control_spec import canonical_hash, extract_interface_summary
+from .control_spec import COUNTER_PREDICATES, canonical_hash, counter_reference, extract_interface_summary
 from .control_verify import verify_spec
 from .design import calc_rated_current
 from .engineering import revision, validate as validate_engineering
@@ -65,10 +65,28 @@ def _collect_state_refs(obj, out):
             _collect_state_refs(item, out)
 
 
+def _collect_counter_refs(obj, out):
+    if isinstance(obj, dict):
+        for key, val in obj.items():
+            if key in COUNTER_PREDICATES:
+                try:
+                    out.add(counter_reference(key, val))
+                except ValueError:
+                    pass
+            else:
+                _collect_counter_refs(val, out)
+    elif isinstance(obj, list):
+        for item in obj:
+            _collect_counter_refs(item, out)
+
+
 def pack_summary(pack):
     """返回发给智能体或界面展示的只读性质包摘要（不含修改权限）。"""
     state_refs = set()
+    counter_refs = set()
     _collect_state_refs(pack.get("properties", []), state_refs)
+    _collect_counter_refs(pack.get("properties", []), counter_refs)
+    _collect_counter_refs(pack.get("environment_assumptions", []), counter_refs)
     return {
         "pack_id": pack["pack_id"],
         "title": pack.get("title", pack["pack_id"]),
@@ -77,6 +95,7 @@ def pack_summary(pack):
         "required_inputs": list(pack.get("required_inputs", [])),
         "required_outputs": list(pack.get("required_outputs", [])),
         **({"required_state_ids": sorted(state_refs)} if state_refs else {}),
+        **({"required_counter_ids": sorted(counter_refs)} if counter_refs else {}),
         "environment_assumptions": [
             {"id": a.get("id"), "description": a.get("description", "")}
             for a in pack.get("environment_assumptions", [])
