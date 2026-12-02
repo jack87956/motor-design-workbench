@@ -560,6 +560,14 @@ def test_test2_dc24_dispensing_precheck_verifier_wiring_and_twin_isolation(tmp_p
     assert any("STOP_OK" in e and "常闭/健康信号" in e for e in errs_c), errs_c
     assert any("P_RESP_START_DISPENSE" in e and "environment_assumptions" in e for e in errs_c), errs_c
 
+    # 2c. response.when 误用 prev_output（节点上 prev_outputs 恒为空）-> 必须被预检拦截
+    bad_when = _test2_pack()
+    for p in bad_when["properties"]:
+        if p["id"] == "P_RESP_PART_DROP_ALARM":
+            p["when"] = {"prev_output": "YV1"}
+    errs_d = validate_property_pack_structure(bad_when, require_frozen=False)
+    assert any("P_RESP_PART_DROP_ALARM" in e and "prev_output" in e for e in errs_d), errs_d
+
     # 3. 正确草案冻结 -> 五维全绿 + 原理图硬切隔离 + 数字孪生急停时 YV1/YV2 失电而 HA1 保持得电
     task_dir = tmp_path / "test2_dispensing"
     (task_dir / "materials").mkdir(parents=True)

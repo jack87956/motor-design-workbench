@@ -20,20 +20,12 @@ _TIMER_OPS = {"timer_done", "timer_running", "timer_idle"}
 _STOP_NAMES = {"SB0", "STOP", "E_STOP", "ESTOP", "EMERGENCY_STOP"}
 
 
-def _contains_current_input_op(expr):
-    if isinstance(expr, bool) or not isinstance(expr, dict) or len(expr) != 1:
-        return None
-    op, val = next(iter(expr.items()))
-    if op in ("input", "rising_input", "falling_input"):
-        return op
-    if op == "not":
-        return _contains_current_input_op(val)
-    if op in ("and", "or", "at_most_one", "not_both", "implies") and isinstance(val, list):
-        for item in val:
-            found = _contains_current_input_op(item)
-            if found:
-                return found
-    return None
+def _contains_invalid_when_op(expr):
+    """检查 response.when 中是否误用了节点上不可用或恒假的谓词（当拍输入、prev/rising/falling_output）。"""
+    return _find_op(
+        expr,
+        {"input", "rising_input", "falling_input", "prev_output", "rising_output", "falling_output"},
+    )
 
 
 def _collect_positive_inputs(expr, negated=False):
@@ -814,12 +806,18 @@ def validate_property_pack_structure(pack, *, require_frozen=False):
                         _check_expr_symbols(prop[req_k], decl_in, decl_out, f"{pid}.{req_k}", errors)
                         _dry_run_expr(prop[req_k], req_in, req_in, req_out, req_out)
                 if "when" in prop:
-                    bad_op = _contains_current_input_op(prop["when"])
+                    bad_op = _contains_invalid_when_op(prop["when"])
                     if bad_op:
-                        errors.append(
-                            f"properties[{pid}].when: 前置条件在节点上求值（无本周期输入），禁止使用 '{bad_op}'，"
-                            "请改用 'prev_input'/'output'/'all_outputs_off'，将本周期条件放入 'trigger'"
-                        )
+                        if bad_op in ("prev_output", "rising_output", "falling_output"):
+                            errors.append(
+                                f"properties[{pid}].when: 前置条件在转移前节点上求值，节点自身的 'output' 即代表上一周期（转移前）输出，"
+                                f"'{bad_op}' 在节点上恒为假（必导致 response_precondition_unreachable），请直接改用 'output' 或 'all_outputs_off'"
+                            )
+                        else:
+                            errors.append(
+                                f"properties[{pid}].when: 前置条件在节点上求值（无本周期输入），禁止使用 '{bad_op}'，"
+                                "请改用 'prev_input'/'output'/'all_outputs_off'，将本周期条件放入 'trigger'"
+                            )
                 if "hold_assumptions" in prop and prop["hold_assumptions"] is not None:
                     _check_expr_symbols(prop["hold_assumptions"], decl_in, decl_out, f"{pid}.hold_assumptions", errors)
                     _dry_run_expr(prop["hold_assumptions"], req_in, req_in, req_out, req_out)
