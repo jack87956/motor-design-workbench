@@ -352,6 +352,26 @@ def analyze_pack_draft_risks(pack):
     return risks
 
 
+def _collect_mutex_positive_inputs(expr):
+    """提取 at_most_one / not_both 中以正向 {"input": X} 参与互斥的输入集合（仅当互斥组 >= 2 项）。"""
+    found = []
+    if not isinstance(expr, dict) or len(expr) != 1:
+        return found
+    op, val = next(iter(expr.items()))
+    if op in ("at_most_one", "not_both") and isinstance(val, list) and len(val) >= 2:
+        pos = [
+            item["input"]
+            for item in val
+            if isinstance(item, dict) and list(item.keys()) == ["input"] and isinstance(item["input"], str)
+        ]
+        if len(pos) >= 2:
+            found.append(pos)
+    elif op == "and" and isinstance(val, list):
+        for sub in val:
+            found.extend(_collect_mutex_positive_inputs(sub))
+    return found
+
+
 def _check_semantic_consistency(pack, decl_in, decl_out, legacy_health, errors):
     props = [p for p in (pack.get("properties") or []) if isinstance(p, dict)]
     envs = [e for e in (pack.get("environment_assumptions") or []) if isinstance(e, dict) and "expr" in e]
@@ -587,6 +607,78 @@ def _check_semantic_consistency(pack, decl_in, decl_out, legacy_health, errors):
                         break
                 except Exception:
                     continue
+
+    # 6. 环境假设防呆：严禁将正常运行时恒为 1 的常闭/健康信号（如 STOP_OK/SB0/POWER/FR*）放入 at_most_one/not_both 互斥组
+    nc_or_health = set(legacy_health)
+    for sig in decl_in:
+        up = sig.upper()
+        if up in _STOP_NAMES or up == "POWER" or up.endswith("_OK") or up.startswith(("FR", "OL", "STOP_")):
+            nc_or_health.add(sig)
+    if isinstance(hardware, dict) and isinstance(hardware.get("inputs"), list):
+        for row in hardware["inputs"]:
+            if isinstance(row, dict) and row.get("contact") == "nc" and isinstance(row.get("signal"), str):
+                nc_or_health.add(row["signal"])
+
+    pure_envs = [e for e in envs if _is_pure_current_io_expr(e["expr"])]
+    for env in pure_envs:
+        for grp in _collect_mutex_positive_inputs(env["expr"]):
+            bad_nc = [s for s in grp if s in nc_or_health]
+            if bad_nc:
+                errors.append(
+                    f"env[{env['id']}]: 常闭/健康信号 {bad_nc} 在正常运行时恒为 1，严禁放入 at_most_one/not_both 互斥组 {grp} 中"
+                    "（否则将禁止正常运行期间按下启动/复位按钮，导致 response_trigger_unmatched 与 timing_source_unreachable）；"
+                    "互斥约束仅用于常开操作按钮（如 START 与 RESET）"
+                )
+
+    # 7. 检查 response.trigger 在 environment_assumptions 下是否至少存在一组可满足输入（防止环境假设封死触发条件）
+    if pure_envs and decl_in:
+        env_in_space = _sample_subsets(sorted(decl_in), max_count=64) if len(decl_in) <= 6 else None
+        for prop in props:
+            if prop.get("kind") != "response" or "trigger" not in prop:
+                continue
+            trig = prop["trigger"]
+            if _find_op(trig, COUNTER_PREDICATES | _TIMER_OPS | {"state_is"}):
+                continue
+            req_t, req_f = _collect_input_constraints(trig, op_name="input")
+            if req_t & req_f:
+                continue
+            rising_sigs = set()
+            if _find_op(trig, {"rising_input"}):
+                def _grab_r2(e):
+                    if isinstance(e, dict):
+                        if "rising_input" in e and isinstance(e["rising_input"], str):
+                            rising_sigs.add(e["rising_input"])
+                        for v in e.values():
+                            _grab_r2(v)
+                    elif isinstance(e, list):
+                        for v in e:
+                            _grab_r2(v)
+                _grab_r2(trig)
+            prev_base = tuple(sorted(decl_in - rising_sigs))
+            candidates = list(env_in_space) if env_in_space is not None else [
+                tuple(sorted(req_t)),
+                tuple(sorted(decl_in - req_f)),
+                tuple(sorted(req_t | (nc_or_health - req_f))),
+            ]
+            if tuple(sorted(req_t)) not in candidates:
+                candidates.append(tuple(sorted(req_t)))
+            sat_any = False
+            for ins in candidates:
+                try:
+                    if all(_dry_run_expr(e["expr"], ins, prev_base, (), ()) for e in pure_envs) and _dry_run_expr(
+                        trig, ins, prev_base, (), ()
+                    ):
+                        sat_any = True
+                        break
+                except Exception:
+                    sat_any = True
+                    break
+            if not sat_any:
+                errors.append(
+                    f"properties[{prop.get('id')}].trigger 与 environment_assumptions 不可同时满足："
+                    "当前环境假设排除了全部可触发该响应的输入组合，冻结后必然报 response_trigger_unmatched"
+                    "（请检查 environment_assumptions 是否误将常闭/健康信号放入互斥组或过度限制输入）"
+                )
 
 
 def validate_property_pack_structure(pack, *, require_frozen=False):

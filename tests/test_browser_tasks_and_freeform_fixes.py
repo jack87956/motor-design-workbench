@@ -547,6 +547,19 @@ def test_test2_dc24_dispensing_precheck_verifier_wiring_and_twin_isolation(tmp_p
     errs_b = validate_property_pack_structure(bad_hold, require_frozen=False)
     assert any("T_HOLD_1000" in e and "reset_on" in e for e in errs_b), errs_b
 
+    # 2b. 环境假设误将常闭健康信号 STOP_OK 放入 at_most_one([STOP_OK, START, RESET]) -> 必须被预检拦截
+    bad_env = _test2_pack()
+    bad_env["environment_assumptions"] = [
+        {
+            "id": "ENV-BTN-MUTEX",
+            "description": "错误将 STOP_OK 混入按钮互斥",
+            "expr": {"at_most_one": [{"input": "STOP_OK"}, {"input": "START"}, {"input": "RESET"}]},
+        }
+    ]
+    errs_c = validate_property_pack_structure(bad_env, require_frozen=False)
+    assert any("STOP_OK" in e and "常闭/健康信号" in e for e in errs_c), errs_c
+    assert any("P_RESP_START_DISPENSE" in e and "environment_assumptions" in e for e in errs_c), errs_c
+
     # 3. 正确草案冻结 -> 五维全绿 + 原理图硬切隔离 + 数字孪生急停时 YV1/YV2 失电而 HA1 保持得电
     task_dir = tmp_path / "test2_dispensing"
     (task_dir / "materials").mkdir(parents=True)
